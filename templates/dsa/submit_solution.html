@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="py-5 text-center">
+    <div class="spinner-border text-primary mb-3" role="status" style="width: 3rem; height: 3rem;">
+        <span class="visually-hidden">Loading...</span>
+    </div>
+    <h3 class="fw-bold">Judging Your Solution...</h3>
+    <p class="text-muted">Our AI is running your code against {{ test_count }} test cases.</p>
+    
+    <script>
+        setTimeout(function() {
+            window.location.href = "{% url 'dsa:attempt_detail' attempt_id %}";
+        }, 3000);
+    </script>
+</div>
+{% endblock %}

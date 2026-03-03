@@ -1,0 +1,179 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Notes - CampusIQ{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-book me-2"></i>Notes Library</h2>
+    <a href="{% url 'notes:upload' %}" class="btn btn-primary">
+        <i class="fas fa-upload me-2"></i>Upload Notes
+    </a>
+</div>
+
+<!-- Filters -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label">Semester</label>
+                <select name="semester" class="form-select">
+                    <option value="">All Semesters</option>
+                    {% for i in "12345678" %}
+                    <option value="{{ i }}" {% if filters.semester == i %}selected{% endif %}>Semester {{ i }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Subject</label>
+                <select name="subject" class="form-select">
+                    <option value="">All Subjects</option>
+                    {% for subject in subjects %}
+                    <option value="{{ subject.id }}" {% if filters.subject == subject.id|stringformat:"i" %}selected{% endif %}>
+                        {{ subject.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Difficulty</label>
+                <select name="difficulty" class="form-select">
+                    <option value="">All Levels</option>
+                    {% for value, name in difficulties %}
+                    <option value="{{ value }}" {% if filters.difficulty == value %}selected{% endif %}>{{ name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Sort By</label>
+                <select name="order" class="form-select">
+                    <option value="newest" {% if filters.order == 'newest' %}selected{% endif %}>Newest First</option>
+                    <option value="popular" {% if filters.order == 'popular' %}selected{% endif %}>Most Popular</option>
+                    <option value="rating" {% if filters.order == 'rating' %}selected{% endif %}>Highest Rated</option>
+                </select>
+            </div>
+            <div class="col-md-9">
+                <label class="form-label">Search</label>
+                <input type="text" name="search" class="form-control" placeholder="Search notes by title, description, or tags..." value="{{ filters.search }}">
+            </div>
+            <div class="col-md-3 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="fas fa-search me-2"></i>Search
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Notes Grid -->
+{% if notes %}
+<div class="row">
+    {% for note in notes %}
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="card h-100 note-card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div>
+                        <span class="badge bg-primary">Sem {{ note.semester }}</span>
+                        <span class="badge bg-secondary">{{ note.subject.name }}</span>
+                    </div>
+                    <div class="text-warning">
+                        <i class="fas fa-star"></i> {{ note.rating|floatformat:1 }}
+                    </div>
+                </div>
+                
+                <h5 class="card-title">
+                    <a href="{% url 'notes:detail' note.id %}" class="text-decoration-none text-dark">
+                        {{ note.title|truncatechars:50 }}
+                    </a>
+                </h5>
+                
+                <p class="card-text text-muted small">
+                    {{ note.description|truncatechars:100 }}
+                </p>
+                
+                <div class="d-flex justify-content-between align-items-center mt-3">
+                    <div>
+                        <small class="text-muted">
+                            <i class="fas fa-user me-1"></i> {{ note.uploaded_by.get_short_name }}
+                        </small><br>
+                        <small class="text-muted">
+                            <i class="fas fa-calendar me-1"></i> {{ note.created_at|date:"M d, Y" }}
+                        </small>
+                    </div>
+                    <div class="text-end">
+                        <small class="text-muted d-block">
+                            <i class="fas fa-download me-1"></i> {{ note.download_count }}
+                        </small>
+                        <small class="text-muted">
+                            <i class="fas fa-eye me-1"></i> {{ note.view_count }}
+                        </small>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer bg-transparent border-top-0">
+                <div class="d-flex justify-content-between">
+                    <a href="{% url 'notes:detail' note.id %}" class="btn btn-sm btn-outline-primary">
+                        <i class="fas fa-eye me-1"></i>View Details
+                    </a>
+                    <a href="{% url 'notes:download' note.id %}" class="btn btn-sm btn-success">
+                        <i class="fas fa-download me-1"></i>Download
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Pagination -->
+{% if notes.has_other_pages %}
+<nav aria-label="Page navigation" class="mt-4">
+    <ul class="pagination justify-content-center">
+        {% if notes.has_previous %}
+        <li class="page-item">
+            <a class="page-link" href="?page={{ notes.previous_page_number }}{% for key, value in filters.items %}{% if value %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                Previous
+            </a>
+        </li>
+        {% endif %}
+        
+        {% for num in notes.paginator.page_range %}
+        {% if notes.number == num %}
+        <li class="page-item active"><a class="page-link" href="#">{{ num }}</a></li>
+        {% elif num > notes.number|add:'-3' and num < notes.number|add:'3' %}
+        <li class="page-item">
+            <a class="page-link" href="?page={{ num }}{% for key, value in filters.items %}{% if value %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                {{ num }}
+            </a>
+        </li>
+        {% endif %}
+        {% endfor %}
+        
+        {% if notes.has_next %}
+        <li class="page-item">
+            <a class="page-link" href="?page={{ notes.next_page_number }}{% for key, value in filters.items %}{% if value %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                Next
+            </a>
+        </li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+
+{% else %}
+<div class="text-center py-5">
+    <i class="fas fa-book fa-3x text-muted mb-3"></i>
+    <h4 class="text-muted">No Notes Found</h4>
+    <p class="text-muted">
+        {% if filters.search or filters.semester or filters.subject %}
+        Try changing your search criteria or
+        {% endif %}
+        Be the first to upload notes for this subject!
+    </p>
+    <a href="{% url 'notes:upload' %}" class="btn btn-primary">
+        <i class="fas fa-upload me-2"></i>Upload Notes
+    </a>
+</div>
+{% endif %}
+{% endblock %}

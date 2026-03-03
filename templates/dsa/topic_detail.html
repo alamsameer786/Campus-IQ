@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ topic.name }} - DSA - CampusIQ{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'dsa:topics' %}">DSA Topics</a></li>
+            <li class="breadcrumb-item active">{{ topic.name }}</li>
+        </ol>
+    </nav>
+
+    <!-- Topic Header -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h1>{{ topic.name }}</h1>
+            <p class="lead">{{ topic.description }}</p>
+            <div class="d-flex gap-2 mb-3">
+                <span class="badge bg-{{ topic.difficulty_color }}">{{ topic.get_difficulty_display }}</span>
+                <span class="badge bg-secondary">{{ topic.category }}</span>
+                <span class="badge bg-info">{{ topic.problem_count }} problems</span>
+            </div>
+        </div>
+        <div class="col-md-4 text-end">
+            <div class="card">
+                <div class="card-body">
+                    <h6>Your Progress</h6>
+                    <div class="progress mb-2" style="height: 25px;">
+                        <div class="progress-bar" style="width: {{ user_progress }}%;">{{ user_progress }}%</div>
+                    </div>
+                    <a href="{% url 'dsa:practice_problems' %}?topic={{ topic.id }}" class="btn btn-primary w-100">
+                        Start Practicing
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Content Sections -->
+    <div class="row">
+        <div class="col-md-8">
+            <!-- Theory Content -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">Theory & Concepts</h5>
+                </div>
+                <div class="card-body">
+                    {{ topic.theory_content|safe }}
+                </div>
+            </div>
+
+            <!-- Examples -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">Examples</h5>
+                </div>
+                <div class="card-body">
+                    <div class="accordion" id="examplesAccordion">
+                        {% for example in examples %}
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button {% if not forloop.first %}collapsed{% endif %}" 
+                                        type="button" data-bs-toggle="collapse" 
+                                        data-bs-target="#example{{ forloop.counter }}">
+                                    Example {{ forloop.counter }}: {{ example.title }}
+                                </button>
+                            </h2>
+                            <div id="example{{ forloop.counter }}" 
+                                 class="accordion-collapse collapse {% if forloop.first %}show{% endif %}">
+                                <div class="accordion-body">
+                                    <pre><code class="language-{{ example.language }}">{{ example.code }}</code></pre>
+                                    <p class="mt-2">{{ example.explanation }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <!-- Quick Links -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h6 class="mb-0">Quick Actions</h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'dsa:practice_problems' %}?topic={{ topic.id }}" 
+                           class="btn btn-outline-primary">
+                            <i class="fas fa-code me-2"></i>Practice Problems
+                        </a>
+                        <a href="{% url 'dsa:video_tutorials' %}?topic={{ topic.id }}" 
+                           class="btn btn-outline-success">
+                            <i class="fas fa-video me-2"></i>Video Tutorials
+                        </a>
+                        <a href="{% url 'dsa:learning_path' %}" 
+                           class="btn btn-outline-info">
+                            <i class="fas fa-road me-2"></i>Learning Path
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Related Topics -->
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0">Related Topics</h6>
+                </div>
+                <div class="card-body">
+                    <div class="list-group list-group-flush">
+                        {% for related in related_topics %}
+                        <a href="{% url 'dsa:topic_detail' related.id %}" 
+                           class="list-group-item list-group-item-action">
+                            {{ related.name }}
+                            <span class="badge bg-{{ related.difficulty_color }} float-end">
+                                {{ related.get_difficulty_display }}
+                            </span>
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

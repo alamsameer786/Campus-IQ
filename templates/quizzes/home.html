@@ -1,0 +1,328 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Quiz Generator - CampusIQ{% endblock %}
+
+{% block extra_css %}
+<style>
+    .quiz-card {
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        border: none;
+        border-radius: 15px;
+        overflow: hidden;
+    }
+    .quiz-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(0,0,0,0.15) !important;
+    }
+    .icon-circle {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 1rem;
+    }
+    .quick-stats .stat-item {
+        padding: 1rem;
+        border-radius: 10px;
+        background: #f8f9fa;
+        transition: background 0.3s ease;
+    }
+    .quick-stats .stat-item:hover {
+        background: #e9ecef;
+    }
+    .template-badge {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+    }
+    .feature-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Header Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="bg-gradient-primary text-white rounded-4 p-5" 
+                 style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                <div class="row align-items-center">
+                    <div class="col-lg-8">
+                        <h1 class="display-4 fw-bold mb-3">
+                            <i class="fas fa-question-circle me-3"></i>Quiz Generator
+                        </h1>
+                        <p class="lead mb-4 opacity-90">
+                            Test your knowledge with AI-powered quizzes. Choose from multiple formats, 
+                            track your progress, and master new concepts.
+                        </p>
+                        <div class="d-flex gap-3">
+                            <a href="{% url 'quizzes:generate' %}" class="btn btn-light btn-lg">
+                                <i class="fas fa-play me-2"></i>Start Quick Quiz
+                            </a>
+                            <a href="#how-it-works" class="btn btn-outline-light btn-lg">
+                                <i class="fas fa-info-circle me-2"></i>Learn More
+                            </a>
+                        </div>
+                    </div>
+                    <div class="col-lg-4 d-none d-lg-block text-center">
+                        <i class="fas fa-brain fa-8x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="row g-4 mb-5 quick-stats">
+        <div class="col-md-3 col-6">
+            <div class="stat-item text-center">
+                <h3 class="text-primary fw-bold mb-1">{{ total_quizzes_taken|default:"0" }}</h3>
+                <small class="text-muted">Quizzes Taken</small>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="stat-item text-center">
+                <h3 class="text-success fw-bold mb-1">{{ questions_answered|default:"0" }}</h3>
+                <small class="text-muted">Questions Answered</small>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="stat-item text-center">
+                <h3 class="text-info fw-bold mb-1">{{ avg_score|default:"0" }}%</h3>
+                <small class="text-muted">Average Score</small>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="stat-item text-center">
+                <h3 class="text-warning fw-bold mb-1">{{ current_streak|default:"0" }}</h3>
+                <small class="text-muted">Day Streak</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Options -->
+    <div class="row g-4 mb-5">
+        <div class="col-md-6">
+            <div class="card quiz-card shadow-sm h-100">
+                <div class="card-body text-center p-4">
+                    <div class="icon-circle bg-primary bg-opacity-10">
+                        <i class="fas fa-bolt fa-3x text-primary"></i>
+                    </div>
+                    <h3 class="fw-bold mb-3">Quick Quiz</h3>
+                    <p class="text-muted mb-4">
+                        Generate a quiz instantly based on your preferences. Choose subject, 
+                        difficulty, and number of questions.
+                    </p>
+                    <div class="row g-2 mb-4">
+                        <div class="col-4">
+                            <div class="border rounded p-2">
+                                <small class="text-muted d-block">Subjects</small>
+                                <strong>{{ total_subjects|default:"10+" }}</strong>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="border rounded p-2">
+                                <small class="text-muted d-block">Difficulty</small>
+                                <strong>3 Levels</strong>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="border rounded p-2">
+                                <small class="text-muted d-block">Questions</small>
+                                <strong>5-50</strong>
+                            </div>
+                        </div>
+                    </div>
+                    <a href="{% url 'quizzes:generate' %}" class="btn btn-primary btn-lg w-100">
+                        <i class="fas fa-play me-2"></i>Start Now
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="card quiz-card shadow-sm h-100">
+                <div class="card-body text-center p-4">
+                    <div class="icon-circle bg-success bg-opacity-10">
+                        <i class="fas fa-robot fa-3x text-success"></i>
+                    </div>
+                    <h3 class="fw-bold mb-3">AI Quiz from Notes</h3>
+                    <p class="text-muted mb-4">
+                        Upload your notes and let AI generate relevant quiz questions. 
+                        Perfect for revision and self-assessment.
+                    </p>
+                    <div class="row g-2 mb-4">
+                        <div class="col-6">
+                            <div class="border rounded p-2">
+                                <small class="text-muted d-block">Smart Analysis</small>
+                                <strong>AI-Powered</strong>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="border rounded p-2">
+                                <small class="text-muted d-block">Instant Results</small>
+                                <strong>Real-time</strong>
+                            </div>
+                        </div>
+                    </div>
+                    <a href="{% url 'quizzes:generate_from_notes' %}" class="btn btn-success btn-lg w-100">
+                        <i class="fas fa-magic me-2"></i>Try AI Quiz
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Quizzes Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h3 class="fw-bold">
+                    <i class="fas fa-history me-2 text-primary"></i>Recent Quizzes
+                </h3>
+                <a href="{% url 'quizzes:my_quizzes' %}" class="btn btn-outline-primary">
+                    View All <i class="fas fa-arrow-right ms-2"></i>
+                </a>
+            </div>
+            
+            {% if recent_quizzes %}
+            <div class="row g-4">
+                {% for quiz in recent_quizzes %}
+                <div class="col-lg-3 col-md-6">
+                    <div class="card quiz-card shadow-sm h-100">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <span class="badge bg-primary">{{ quiz.get_difficulty_display }}</span>
+                                <small class="text-muted">{{ quiz.generated_at|timesince }} ago</small>
+                            </div>
+                            <h6 class="fw-bold mb-2">{{ quiz.title|truncatechars:30 }}</h6>
+                            <p class="small text-muted mb-2">{{ quiz.subject }}</p>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="badge {% if quiz.is_completed %}bg-success{% else %}bg-warning{% endif %}">
+                                    {{ quiz.is_completed|yesno:"Completed,In Progress" }}
+                                </span>
+                                <a href="{% url 'quizzes:quiz_results' quiz.id %}" class="btn btn-sm btn-outline-primary">
+                                    {% if quiz.is_completed %}View Results{% else %}Continue{% endif %}
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-center py-5 bg-light rounded-4">
+                <i class="fas fa-question-circle fa-3x text-muted mb-3"></i>
+                <h5 class="text-muted">No quizzes taken yet</h5>
+                <p class="text-muted mb-3">Start your learning journey with your first quiz!</p>
+                <a href="{% url 'quizzes:generate' %}" class="btn btn-primary">
+                    <i class="fas fa-play me-2"></i>Take Your First Quiz
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Popular Templates -->
+    {% if templates %}
+    <div class="row mb-5">
+        <div class="col-12">
+            <h3 class="fw-bold mb-4">
+                <i class="fas fa-th-list me-2 text-primary"></i>Popular Templates
+            </h3>
+            <div class="row g-4">
+                {% for template in templates %}
+                <div class="col-md-4">
+                    <div class="card quiz-card shadow-sm h-100 position-relative">
+                        {% if template.is_popular %}
+                        <span class="template-badge badge bg-warning text-dark">
+                            <i class="fas fa-fire me-1"></i>Popular
+                        </span>
+                        {% endif %}
+                        <div class="card-body">
+                            <div class="d-flex align-items-center mb-3">
+                                <div class="feature-icon bg-primary bg-opacity-10 text-primary me-3">
+                                    <i class="fas fa-{{ template.icon|default:'file-alt' }}"></i>
+                                </div>
+                                <div>
+                                    <h5 class="fw-bold mb-0">{{ template.name }}</h5>
+                                    <small class="text-muted">{{ template.total_questions }} Questions</small>
+                                </div>
+                            </div>
+                            <p class="text-muted small mb-3">{{ template.description|truncatechars:80 }}</p>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <span class="badge bg-primary me-1">{{ template.get_difficulty_display }}</span>
+                                    <span class="badge bg-secondary">{{ template.subject }}</span>
+                                </div>
+                                <a href="{% url 'quizzes:generate' %}?template={{ template.id }}" 
+                                   class="btn btn-sm btn-outline-primary">
+                                    Use Template
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- How It Works -->
+    <div class="row" id="how-it-works">
+        <div class="col-12">
+            <div class="card bg-light border-0 rounded-4">
+                <div class="card-body p-5">
+                    <h3 class="fw-bold text-center mb-5">How It Works</h3>
+                    <div class="row g-4">
+                        <div class="col-md-3 text-center">
+                            <div class="bg-primary text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-3" 
+                                 style="width: 60px; height: 60px;">
+                                <span class="fs-4 fw-bold">1</span>
+                            </div>
+                            <h5 class="fw-bold mb-2">Choose Options</h5>
+                            <p class="text-muted small">Select subject, difficulty, and number of questions</p>
+                        </div>
+                        <div class="col-md-3 text-center">
+                            <div class="bg-primary text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-3" 
+                                 style="width: 60px; height: 60px;">
+                                <span class="fs-4 fw-bold">2</span>
+                            </div>
+                            <h5 class="fw-bold mb-2">Take Quiz</h5>
+                            <p class="text-muted small">Answer questions at your own pace with timer option</p>
+                        </div>
+                        <div class="col-md-3 text-center">
+                            <div class="bg-primary text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-3" 
+                                 style="width: 60px; height: 60px;">
+                                <span class="fs-4 fw-bold">3</span>
+                            </div>
+                            <h5 class="fw-bold mb-2">Get Instant Results</h5>
+                            <p class="text-muted small">See your score and review detailed explanations</p>
+                        </div>
+                        <div class="col-md-3 text-center">
+                            <div class="bg-primary text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-3" 
+                                 style="width: 60px; height: 60px;">
+                                <span class="fs-4 fw-bold">4</span>
+                            </div>
+                            <h5 class="fw-bold mb-2">Track Progress</h5>
+                            <p class="text-muted small">Monitor your improvement over time</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

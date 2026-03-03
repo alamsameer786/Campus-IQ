@@ -1,0 +1,169 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Practice Problems - DSA - CampusIQ{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col">
+            <h1><i class="fas fa-code me-2"></i>Practice Problems</h1>
+            <p class="text-muted">Sharpen your skills with curated DSA problems</p>
+        </div>
+        <div class="col-auto">
+            <div class="dropdown">
+                <button class="btn btn-outline-primary dropdown-toggle" type="button" 
+                        data-bs-toggle="dropdown">
+                    <i class="fas fa-filter me-2"></i>Filter
+                </button>
+                <div class="dropdown-menu">
+                    <a class="dropdown-item" href="?difficulty=easy">Easy</a>
+                    <a class="dropdown-item" href="?difficulty=medium">Medium</a>
+                    <a class="dropdown-item" href="?difficulty=hard">Hard</a>
+                    <div class="dropdown-divider"></div>
+                    <a class="dropdown-item" href="?status=solved">Solved</a>
+                    <a class="dropdown-item" href="?status=unsolved">Unsolved</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Problems List -->
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-body">
+                    <div class="list-group list-group-flush">
+                        {% for problem in problems %}
+                        <div class="list-group-item">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div class="flex-grow-1">
+                                    <h5 class="mb-1">
+                                        <a href="{% url 'dsa:problem_detail' problem.id %}" 
+                                           class="text-decoration-none">
+                                            {{ problem.title }}
+                                        </a>
+                                    </h5>
+                                    <p class="mb-1 text-muted">{{ problem.description|truncatechars:150 }}</p>
+                                    <div class="d-flex gap-2 mt-2">
+                                        <span class="badge bg-{{ problem.difficulty_color }}">
+                                            {{ problem.get_difficulty_display }}
+                                        </span>
+                                        <span class="badge bg-secondary">{{ problem.topic.name }}</span>
+                                        {% if problem.is_solved %}
+                                        <span class="badge bg-success">
+                                            <i class="fas fa-check me-1"></i>Solved
+                                        </span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="text-end">
+                                    <small class="text-muted d-block">{{ problem.submission_count }} submissions</small>
+                                    <small class="text-muted d-block">{{ problem.success_rate }}% success</small>
+                                    <a href="{% url 'dsa:submit_solution' problem.id %}" 
+                                       class="btn btn-sm btn-primary mt-2">
+                                        Solve
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-search fa-3x text-muted mb-3"></i>
+                            <h4 class="text-muted">No Problems Found</h4>
+                            <p class="text-muted">Try adjusting your filters</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <!-- Pagination -->
+                    {% if is_paginated %}
+                    <nav class="mt-4">
+                        <ul class="pagination justify-content-center">
+                            {% if page_obj.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a>
+                            </li>
+                            {% endif %}
+                            
+                            {% for num in page_obj.paginator.page_range %}
+                            {% if page_obj.number == num %}
+                            <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                            {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                            <li class="page-item"><a class="page-link" href="?page={{ num }}">{{ num }}</a></li>
+                            {% endif %}
+                            {% endfor %}
+                            
+                            {% if page_obj.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a>
+                            </li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-md-4">
+            <!-- Progress Stats -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h6 class="mb-0">Your Progress</h6>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <small class="text-muted">Problems Solved</small>
+                        <h4>{{ stats.solved_count }}/{{ stats.total_count }}</h4>
+                        <div class="progress">
+                            <div class="progress-bar" 
+                                 style="width: {{ stats.solved_percentage }}%;">
+                                {{ stats.solved_percentage }}%
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-4 text-center">
+                            <h5>{{ stats.easy_solved }}</h5>
+                            <small class="text-muted">Easy</small>
+                        </div>
+                        <div class="col-4 text-center">
+                            <h5>{{ stats.medium_solved }}</h5>
+                            <small class="text-muted">Medium</small>
+                        </div>
+                        <div class="col-4 text-center">
+                            <h5>{{ stats.hard_solved }}</h5>
+                            <small class="text-muted">Hard</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Topics Filter -->
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0">Filter by Topic</h6>
+                </div>
+                <div class="card-body">
+                    <div class="list-group list-group-flush">
+                        <a href="{% url 'dsa:practice_problems' %}" 
+                           class="list-group-item list-group-item-action {% if not selected_topic %}active{% endif %}">
+                            All Topics
+                            <span class="badge bg-secondary float-end">{{ stats.total_count }}</span>
+                        </a>
+                        {% for topic in topics %}
+                        <a href="?topic={{ topic.id }}" 
+                           class="list-group-item list-group-item-action {% if selected_topic.id == topic.id %}active{% endif %}">
+                            {{ topic.name }}
+                            <span class="badge bg-secondary float-end">{{ topic.problem_count }}</span>
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

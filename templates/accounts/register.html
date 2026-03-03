@@ -1,0 +1,170 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+{% load static %}
+
+{% block title %}Register - CampusIQ{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-7">
+        <div class="card shadow border-0 mt-4">
+            <div class="card-header bg-success text-white text-center py-4">
+                <h3 class="my-0">Join CampusIQ Community</h3>
+                <p class="mb-0">Start your learning journey today</p>
+            </div>
+            <div class="card-body p-5">
+                <form method="post" novalidate id="registration-form">
+                    {% csrf_token %}
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            {{ form.first_name|as_crispy_field }}
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.last_name|as_crispy_field }}
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        {{ form.email|as_crispy_field }}
+                    </div>
+                    
+                    <div class="mb-3">
+                        {{ form.registration_number|as_crispy_field }}
+                        <small class="text-muted">Your university registration number</small>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            {{ form.department|as_crispy_field }}
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.semester|as_crispy_field }}
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        {{ form.password|as_crispy_field }}
+                        <div class="password-strength mt-2">
+                            <div class="progress" style="height: 5px;">
+                                <div class="progress-bar" id="password-strength-bar" style="width: 0%"></div>
+                            </div>
+                            <small id="password-strength-text" class="text-muted"></small>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        {{ form.confirm_password|as_crispy_field }}
+                    </div>
+                    
+                    <div class="form-check mb-4">
+                        <input class="form-check-input" type="checkbox" id="terms" required>
+                        <label class="form-check-label" for="terms">
+                            I agree to the <a href="#" class="text-decoration-none">Terms of Service</a> 
+                            and <a href="#" class="text-decoration-none">Privacy Policy</a>
+                        </label>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-success btn-lg">
+                            <i class="fas fa-user-plus me-2"></i>Create Account
+                        </button>
+                    </div>
+                </form>
+                
+                <hr class="my-4">
+                
+                <div class="text-center">
+                    <p class="mb-2">Already have an account?</p>
+                    <a href="{% url 'accounts:login' %}" class="btn btn-outline-success">
+                        <i class="fas fa-sign-in-alt me-2"></i>Login Here
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Benefits -->
+        <div class="row mt-5">
+            <div class="col-12">
+                <h5 class="text-center text-muted mb-4">Benefits of Joining</h5>
+                <div class="row">
+                    <div class="col-md-3 mb-3">
+                        <div class="card border-0 text-center h-100">
+                            <div class="card-body">
+                                <i class="fas fa-graduation-cap fa-2x text-primary mb-3"></i>
+                                <h6 class="card-title">Learn Smart</h6>
+                                <p class="card-text small">AI-powered notes and quizzes</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card border-0 text-center h-100">
+                            <div class="card-body">
+                                <i class="fas fa-trophy fa-2x text-warning mb-3"></i>
+                                <h6 class="card-title">Earn Rewards</h6>
+                                <p class="card-text small">Get recognized for contributions</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card border-0 text-center h-100">
+                            <div class="card-body">
+                                <i class="fas fa-users fa-2x text-success mb-3"></i>
+                                <h6 class="card-title">Join Community</h6>
+                                <p class="card-text small">Connect with peers and faculty</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card border-0 text-center h-100">
+                            <div class="card-body">
+                                <i class="fas fa-chart-line fa-2x text-info mb-3"></i>
+                                <h6 class="card-title">Track Progress</h6>
+                                <p class="card-text small">Monitor your learning journey</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    $('#id_password').on('input', function() {
+        const password = $(this).val();
+        let strength = 0;
+        let text = '';
+        
+        // Check password strength
+        if (password.length >= 8) strength += 25;
+        if (/[A-Z]/.test(password)) strength += 25;
+        if (/[a-z]/.test(password)) strength += 25;
+        if (/[0-9]/.test(password)) strength += 25;
+        
+        // Update progress bar
+        $('#password-strength-bar').css('width', strength + '%');
+        
+        // Update text
+        if (strength < 25) {
+            text = 'Very Weak';
+            $('#password-strength-bar').removeClass().addClass('progress-bar bg-danger');
+        } else if (strength < 50) {
+            text = 'Weak';
+            $('#password-strength-bar').removeClass().addClass('progress-bar bg-warning');
+        } else if (strength < 75) {
+            text = 'Good';
+            $('#password-strength-bar').removeClass().addClass('progress-bar bg-info');
+        } else {
+            text = 'Strong';
+            $('#password-strength-bar').removeClass().addClass('progress-bar bg-success');
+        }
+        
+        $('#password-strength-text').text(text);
+    });
+});
+</script>
+{% endblock %}
+{% endblock %}

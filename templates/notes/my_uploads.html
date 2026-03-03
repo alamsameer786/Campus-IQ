@@ -1,0 +1,311 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}My Uploads - CampusIQ{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-upload me-2"></i>My Uploads</h2>
+    <div>
+        <a href="{% url 'notes:upload' %}" class="btn btn-primary me-2">
+            <i class="fas fa-plus me-2"></i>Upload New
+        </a>
+        <a href="{% url 'dashboard:contributions' %}" class="btn btn-outline-primary">
+            <i class="fas fa-chart-line me-2"></i>View Stats
+        </a>
+    </div>
+</div>
+
+<!-- Stats -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h1 class="text-primary mb-0">{{ total_notes }}</h1>
+                <p class="text-muted mb-0">Total Uploads</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h1 class="text-success mb-0">{{ approved_notes }}</h1>
+                <p class="text-muted mb-0">Approved</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h1 class="text-warning mb-0">{{ pending_notes }}</h1>
+                <p class="text-muted mb-0">Pending</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h1 class="text-danger mb-0">{{ rejected_notes }}</h1>
+                <p class="text-muted mb-0">Rejected</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filter Tabs -->
+<ul class="nav nav-tabs mb-4" id="myUploadsTab" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="all-tab" data-bs-toggle="tab" data-bs-target="#all" type="button">
+            All Notes
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="approved-tab" data-bs-toggle="tab" data-bs-target="#approved" type="button">
+            Approved
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="pending-tab" data-bs-toggle="tab" data-bs-target="#pending" type="button">
+            Pending
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="rejected-tab" data-bs-toggle="tab" data-bs-target="#rejected" type="button">
+            Rejected
+        </button>
+    </li>
+</ul>
+
+<div class="tab-content" id="myUploadsTabContent">
+    <!-- All Notes -->
+    <div class="tab-pane fade show active" id="all">
+        {% if notes %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Subject</th>
+                        <th>Status</th>
+                        <th>Downloads</th>
+                        <th>Rating</th>
+                        <th>Uploaded</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for note in notes %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'notes:detail' note.id %}" class="text-decoration-none">
+                                {{ note.title|truncatechars:40 }}
+                            </a>
+                        </td>
+                        <td>{{ note.subject.name }}</td>
+                        <td>
+                            {% if note.status == 'approved' %}
+                            <span class="badge bg-success">Approved</span>
+                            {% elif note.status == 'pending' %}
+                            <span class="badge bg-warning">Pending</span>
+                            {% else %}
+                            <span class="badge bg-danger">Rejected</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ note.download_count }}</td>
+                        <td>
+                            <span class="text-warning">
+                                <i class="fas fa-star"></i> {{ note.rating|floatformat:1 }}
+                            </span>
+                        </td>
+                        <td>{{ note.created_at|date:"M d, Y" }}</td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <a href="{% url 'notes:detail' note.id %}" class="btn btn-outline-primary" title="View">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                <a href="{% url 'notes:download' note.id %}" class="btn btn-outline-success" title="Download">
+                                    <i class="fas fa-download"></i>
+                                </a>
+                                {% if note.status == 'pending' %}
+                                <a href="{% url 'notes:edit' note.id %}" class="btn btn-outline-warning" title="Edit">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-upload fa-3x text-muted mb-3"></i>
+            <h4 class="text-muted">No Uploads Yet</h4>
+            <p class="text-muted">Start sharing your knowledge by uploading notes!</p>
+            <a href="{% url 'notes:upload' %}" class="btn btn-primary">
+                <i class="fas fa-plus me-2"></i>Upload Your First Note
+            </a>
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- Approved Notes -->
+    <div class="tab-pane fade" id="approved">
+        {% if approved_notes_list %}
+        <div class="row">
+            {% for note in approved_notes_list %}
+            <div class="col-md-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <span class="badge bg-success">Approved</span>
+                            <span class="text-warning">
+                                <i class="fas fa-star"></i> {{ note.rating|floatformat:1 }}
+                            </span>
+                        </div>
+                        <h5 class="card-title">
+                            <a href="{% url 'notes:detail' note.id %}" class="text-decoration-none">
+                                {{ note.title|truncatechars:50 }}
+                            </a>
+                        </h5>
+                        <p class="card-text text-muted small">
+                            {{ note.subject.name }} • Sem {{ note.semester }}
+                        </p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <small class="text-muted">
+                                <i class="fas fa-download me-1"></i> {{ note.download_count }} downloads
+                            </small>
+                            <small class="text-muted">
+                                {{ note.created_at|timesince }} ago
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-check-circle fa-3x text-muted mb-3"></i>
+            <p class="text-muted">No approved notes yet</p>
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- Pending Notes -->
+    <div class="tab-pane fade" id="pending">
+        {% if pending_notes_list %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Subject</th>
+                        <th>Uploaded</th>
+                        <th>File Size</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for note in pending_notes_list %}
+                    <tr>
+                        <td>{{ note.title|truncatechars:40 }}</td>
+                        <td>{{ note.subject.name }}</td>
+                        <td>{{ note.created_at|date:"M d, Y" }}</td>
+                        <td>{{ note.format_file_size }}</td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <a href="{% url 'notes:detail' note.id %}" class="btn btn-outline-primary">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                <a href="{% url 'notes:edit' note.id %}" class="btn btn-outline-warning">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <a href="{% url 'notes:delete' note.id %}" class="btn btn-outline-danger">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-clock fa-3x text-muted mb-3"></i>
+            <p class="text-muted">No pending notes</p>
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- Rejected Notes -->
+    <div class="tab-pane fade" id="rejected">
+        {% if rejected_notes_list %}
+        <div class="row">
+            {% for note in rejected_notes_list %}
+            <div class="col-md-6 mb-4">
+                <div class="card h-100 border-danger">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <span class="badge bg-danger">Rejected</span>
+                            <small class="text-muted">{{ note.reviewed_at|date:"M d" }}</small>
+                        </div>
+                        <h5 class="card-title">{{ note.title|truncatechars:50 }}</h5>
+                        <p class="card-text text-muted small">
+                            {{ note.subject.name }} • Sem {{ note.semester }}
+                        </p>
+                        {% if note.rejection_reason %}
+                        <div class="alert alert-danger small">
+                            <strong>Reason:</strong> {{ note.rejection_reason }}
+                        </div>
+                        {% endif %}
+                        <div class="d-flex justify-content-between">
+                            <a href="{% url 'notes:edit' note.id %}" class="btn btn-sm btn-outline-warning">
+                                <i class="fas fa-edit me-1"></i>Edit & Resubmit
+                            </a>
+                            <a href="{% url 'notes:delete' note.id %}" class="btn btn-sm btn-outline-danger">
+                                <i class="fas fa-trash me-1"></i>Delete
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-times-circle fa-3x text-muted mb-3"></i>
+            <p class="text-muted">No rejected notes</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% if notes.has_other_pages %}
+<nav aria-label="Page navigation" class="mt-4">
+    <ul class="pagination justify-content-center">
+        {% if notes.has_previous %}
+        <li class="page-item">
+            <a class="page-link" href="?page={{ notes.previous_page_number }}">Previous</a>
+        </li>
+        {% endif %}
+        
+        {% for num in notes.paginator.page_range %}
+        {% if notes.number == num %}
+        <li class="page-item active"><a class="page-link" href="#">{{ num }}</a></li>
+        {% elif num > notes.number|add:'-3' and num < notes.number|add:'3' %}
+        <li class="page-item"><a class="page-link" href="?page={{ num }}">{{ num }}</a></li>
+        {% endif %}
+        {% endfor %}
+        
+        {% if notes.has_next %}
+        <li class="page-item">
+            <a class="page-link" href="?page={{ notes.next_page_number }}">Next</a>
+        </li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+{% endblock %}

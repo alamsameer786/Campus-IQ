@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Submission Result | CampusIQ{% endblock %}
+
+{% block content %}
+<div class="py-4">
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body d-flex justify-content-between align-items-center">
+            <div>
+                <h4 class="fw-bold mb-1">
+                    {% if attempt.status == 'Accepted' %}
+                        <span class="text-success"><i class="fas fa-check-circle"></i> Accepted</span>
+                    {% else %}
+                        <span class="text-danger"><i class="fas fa-times-circle"></i> {{ attempt.status }}</span>
+                    {% endif %}
+                </h4>
+                <p class="text-muted mb-0">Problem: <strong>{{ attempt.problem.title }}</strong> | Submitted: {{ attempt.timestamp|date:"M d, H:i" }}</p>
+            </div>
+            <div class="text-end">
+                <div class="badge bg-light text-dark border p-2 mb-1">Runtime: {{ attempt.runtime }}ms</div>
+                <div class="badge bg-light text-dark border p-2">Memory: {{ attempt.memory }}MB</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-12">
+            <h5 class="fw-bold mb-3">Your Code</h5>
+            <div class="bg-dark rounded p-3">
+                <pre class="text-light mb-0"><code>{{ attempt.code }}</code></pre>
+            </div>
+        </div>
+        
+        <div class="col-md-12 mt-4">
+            <h5 class="fw-bold mb-3">Test Cases</h5>
+            <div class="list-group shadow-sm">
+                {% for case in attempt.test_cases.all %}
+                <div class="list-group-item d-flex justify-content-between align-items-center">
+                    <span>Test Case {{ forloop.counter }}</span>
+                    {% if case.passed %}
+                        <span class="badge bg-success">Passed</span>
+                    {% else %}
+                        <span class="badge bg-danger">Failed (Expected {{ case.expected }}, got {{ case.actual }})</span>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

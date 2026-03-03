@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}DSA Video Tutorials | CampusIQ{% endblock %}
+
+{% block content %}
+<div class="py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Video Tutorials</h2>
+        <form class="d-flex gap-2 w-50">
+            <input type="search" class="form-control" placeholder="Search topics (e.g. Recursion)...">
+            <button class="btn btn-primary"><i class="fas fa-search"></i></button>
+        </form>
+    </div>
+
+    <div class="row g-4">
+        {% for video in dsa_videos %}
+        <div class="col-md-4 col-lg-3">
+            <div class="card h-100 border-0 shadow-sm hover-top">
+                <div class="position-relative">
+                    <img src="{{ video.thumbnail_url }}" class="card-img-top rounded" alt="Thumbnail">
+                    <span class="position-absolute bottom-0 end-0 m-2 badge bg-dark opacity-75">{{ video.duration }}</span>
+                </div>
+                <div class="card-body p-3">
+                    <h6 class="card-title fw-bold mb-1">{{ video.title }}</h6>
+                    <p class="small text-muted mb-2">By {{ video.instructor }}</p>
+                    <a href="{% url 'videos:watch' video.id %}" class="btn btn-sm btn-outline-danger w-100">
+                        <i class="fas fa-play me-2"></i>Watch Now
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

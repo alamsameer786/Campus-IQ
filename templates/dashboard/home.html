@@ -1,0 +1,1118 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Dashboard - CampusIQ{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Stat Cards */
+    .stat-card { 
+        transition: transform 0.2s, box-shadow 0.2s; 
+        border: none; 
+        box-shadow: 0 4px 6px rgba(0,0,0,0.05); 
+        border-left: 4px solid transparent;
+        cursor: default;
+    }
+    .stat-card:hover { 
+        transform: translateY(-5px); 
+        box-shadow: 0 10px 20px rgba(0,0,0,0.1) !important;
+    }
+    .stat-card.contribution { border-left-color: #0d6efd; }
+    .stat-card.notes { border-left-color: #198754; }
+    .stat-card.videos { border-left-color: #0dcaf0; }
+    .stat-card.quizzes { border-left-color: #ffc107; }
+    
+    /* Custom Tabs */
+    .nav-tabs-custom .nav-link { 
+        border: none; 
+        color: #6c757d; 
+        font-weight: 600; 
+        padding: 1rem 1.5rem; 
+        transition: all 0.2s;
+    }
+    .nav-tabs-custom .nav-link:hover {
+        color: #0d6efd;
+        background-color: rgba(13, 110, 253, 0.05);
+    }
+    .nav-tabs-custom .nav-link.active { 
+        color: #0d6efd; 
+        border-bottom: 3px solid #0d6efd; 
+        background: none; 
+    }
+    
+    /* Activity Dot */
+    .activity-dot { 
+        width: 10px; 
+        height: 10px; 
+        border-radius: 50%; 
+        display: inline-block; 
+        margin: 0 auto;
+    }
+    
+    /* Gradient Backgrounds */
+    .bg-primary-gradient { 
+        background: linear-gradient(135deg, #0d6efd 0%, #0b5ed7 100%); 
+    }
+    
+    /* Floating Cards (for hero section) */
+    .floating-card {
+        position: absolute;
+        background: white;
+        border-radius: 10px;
+        padding: 10px;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        z-index: 2;
+        animation: float 3s ease-in-out infinite;
+    }
+    .floating-card.card-1 { top: 20px; left: 20px; animation-delay: 0s; }
+    .floating-card.card-2 { top: 50px; right: 30px; animation-delay: 0.5s; }
+    .floating-card.card-3 { bottom: 30px; left: 50px; animation-delay: 1s; }
+    
+    @keyframes float {
+        0% { transform: translateY(0px); }
+        50% { transform: translateY(-10px); }
+        100% { transform: translateY(0px); }
+    }
+    
+    /* Hero Illustration */
+    .hero-illustration {
+        font-size: 120px;
+        color: rgba(255, 255, 255, 0.1);
+        pointer-events: none;
+    }
+    
+    /* Hover Shadow */
+    .hover-shadow {
+        transition: box-shadow 0.3s;
+    }
+    .hover-shadow:hover {
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1) !important;
+    }
+    
+    /* Circular Progress */
+    .circular-progress {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 150px;
+        height: 150px;
+    }
+    .circular-progress .percent {
+        position: absolute;
+        font-size: 1.5rem;
+        font-weight: bold;
+        color: #0d6efd;
+        z-index: 2;
+    }
+    .circular-chart {
+        position: absolute;
+        top: 0;
+        left: 0;
+        transform: rotate(-90deg);
+    }
+    .circle-bg {
+        stroke: #e9ecef;
+        stroke-width: 2;
+        fill: none;
+    }
+    .circle-fill {
+        stroke: #0d6efd;
+        stroke-width: 2;
+        fill: none;
+        stroke-linecap: round;
+        transition: stroke-dasharray 1s ease-in-out;
+    }
+    
+    /* Subtle Backgrounds */
+    .bg-primary-subtle {
+        background-color: rgba(13, 110, 253, 0.1);
+    }
+    .bg-success-subtle {
+        background-color: rgba(25, 135, 84, 0.1);
+    }
+    .bg-info-subtle {
+        background-color: rgba(13, 202, 240, 0.1);
+    }
+    .bg-warning-subtle {
+        background-color: rgba(255, 193, 7, 0.1);
+    }
+    
+    /* Text Emphasis */
+    .text-warning-emphasis {
+        color: #997404;
+    }
+    
+    /* Quick Action Buttons */
+    .quick-action-btn {
+        transition: all 0.3s;
+        border: 1px solid #dee2e6;
+    }
+    .quick-action-btn:hover {
+        transform: translateY(-3px);
+        border-color: #0d6efd;
+        background-color: #f8f9fa;
+    }
+    
+    /* Progress Bars */
+    .progress {
+        background-color: #e9ecef;
+        border-radius: 10px;
+        overflow: hidden;
+    }
+    .progress-bar {
+        transition: width 1s ease-in-out;
+    }
+    
+    /* Responsive Adjustments */
+    @media (max-width: 768px) {
+        .floating-card {
+            display: none;
+        }
+        .hero-illustration {
+            display: none;
+        }
+        .nav-tabs-custom .nav-link {
+            padding: 0.75rem 1rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Hero Welcome Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card bg-primary-gradient text-white border-0 shadow-lg overflow-hidden position-relative">
+                <div class="card-body p-4">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <h1 class="display-6 fw-bold">Welcome, {{ user.get_full_name|default:user.username }}! 👋</h1>
+                            <p class="lead mb-0 opacity-75">
+                                {% if user.is_student %}
+                                Your all-in-one platform for notes, quizzes, DSA learning, and video tutorials.
+                                {% elif user.is_faculty %}
+                                Review and guide student contributions while sharing your expertise.
+                                {% elif user.is_staff %}
+                                Manage and monitor the CampusIQ learning platform.
+                                {% else %}
+                                Continue your learning journey with AI-powered tools.
+                                {% endif %}
+                            </p>
+                        </div>
+                        <div class="col-md-4 text-md-end mt-3 mt-md-0 position-relative">
+                            <div class="hero-illustration position-absolute top-50 end-0 translate-middle-y me-4">
+                                <i class="fas fa-graduation-cap"></i>
+                            </div>
+                            <span class="badge bg-white text-primary p-2 px-3 rounded-pill fs-6">
+                                <i class="fas fa-star me-1"></i>
+                                Level {{ user.profile.level|default:"1" }} Contributor
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <!-- Floating decorative cards -->
+                    <div class="floating-card card-1 d-none d-md-block">
+                        <i class="fas fa-file-alt text-primary me-2"></i>
+                        <span class="small fw-bold">5 Notes uploaded</span>
+                    </div>
+                    <div class="floating-card card-2 d-none d-md-block">
+                        <i class="fas fa-video text-info me-2"></i>
+                        <span class="small fw-bold">3 Videos shared</span>
+                    </div>
+                    <div class="floating-card card-3 d-none d-md-block">
+                        <i class="fas fa-trophy text-warning me-2"></i>
+                        <span class="small fw-bold">Top 15%</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Overview -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-3">
+            <div class="card stat-card contribution h-100">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted small text-uppercase fw-bold mb-2">Contribution Points</h6>
+                        <h3 class="fw-bold mb-0 text-primary">{{ user.profile.contribution_points|default:"0" }}</h3>
+                        <p class="text-muted small mb-0">
+                            <i class="fas fa-chart-line me-1"></i>Rank: Top 15%
+                        </p>
+                    </div>
+                    <div class="bg-primary-subtle rounded-circle p-3">
+                        <i class="fas fa-star fa-2x text-primary"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="card stat-card notes h-100">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted small text-uppercase fw-bold mb-2">Notes Uploaded</h6>
+                        <h3 class="fw-bold mb-0 text-success">{{ user_notes|default:"0" }}</h3>
+                        <p class="text-muted small mb-0">
+                            <i class="fas fa-download me-1"></i>{{ notes_downloads|default:"0" }} downloads
+                        </p>
+                    </div>
+                    <div class="bg-success-subtle rounded-circle p-3">
+                        <i class="fas fa-book-open fa-2x text-success"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="card stat-card videos h-100">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted small text-uppercase fw-bold mb-2">Videos Uploaded</h6>
+                        <h3 class="fw-bold mb-0 text-info">{{ user_videos|default:"0" }}</h3>
+                        <p class="text-muted small mb-0">
+                            <i class="fas fa-eye me-1"></i>{{ video_views|default:"0" }} views
+                        </p>
+                    </div>
+                    <div class="bg-info-subtle rounded-circle p-3">
+                        <i class="fas fa-video fa-2x text-info"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="card stat-card quizzes h-100">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted small text-uppercase fw-bold mb-2">Quizzes Taken</h6>
+                        <h3 class="fw-bold mb-0 text-warning">{{ user_quizzes|default:"0" }}</h3>
+                        <p class="text-muted small mb-0">
+                            <i class="fas fa-percent me-1"></i>{{ quiz_avg_score|default:"0" }}% avg
+                        </p>
+                    </div>
+                    <div class="bg-warning-subtle rounded-circle p-3">
+                        <i class="fas fa-question-circle fa-2x text-warning"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Dashboard Content -->
+    <div class="row g-4">
+        <!-- Left Column (Main Content) -->
+        <div class="col-lg-8">
+            <!-- Tabs for Different Sections -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white p-0 border-bottom">
+                    <ul class="nav nav-tabs nav-tabs-custom" id="dashTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="recent-activity-tab" data-bs-toggle="tab" data-bs-target="#recent-activity" type="button" role="tab" aria-selected="true">
+                                <i class="fas fa-history me-2"></i>Recent Activity
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="learning-progress-tab" data-bs-toggle="tab" data-bs-target="#learning-progress" type="button" role="tab" aria-selected="false">
+                                <i class="fas fa-chart-line me-2"></i>Learning Progress
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="my-contributions-tab" data-bs-toggle="tab" data-bs-target="#my-contributions" type="button" role="tab" aria-selected="false">
+                                <i class="fas fa-hands-helping me-2"></i>My Contributions
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+                
+                <div class="card-body p-4">
+                    <div class="tab-content">
+                        
+                        <!-- Recent Activity Tab -->
+                        <div class="tab-pane fade show active" id="recent-activity" role="tabpanel" aria-labelledby="recent-activity-tab">
+                            <!-- Recent Notes Section -->
+                            <div class="mb-4">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <h5 class="fw-bold mb-0">
+                                        <i class="fas fa-book text-primary me-2"></i>Recent Notes
+                                    </h5>
+                                    <a href="{% url 'notes:list' %}" class="btn btn-sm btn-outline-primary">
+                                        View All <i class="fas fa-arrow-right ms-1"></i>
+                                    </a>
+                                </div>
+                                
+                                {% if recent_notes %}
+                                <div class="row g-3">
+                                    {% for note in recent_notes %}
+                                    <div class="col-md-6">
+                                        <div class="card h-100 border hover-shadow">
+                                            <div class="card-body">
+                                                <div class="d-flex">
+                                                    <div class="me-3">
+                                                        {% if note.file_type == 'pdf' %}
+                                                        <i class="fas fa-file-pdf fa-2x text-danger"></i>
+                                                        {% elif note.file_type == 'doc' %}
+                                                        <i class="fas fa-file-word fa-2x text-primary"></i>
+                                                        {% else %}
+                                                        <i class="fas fa-file-alt fa-2x text-secondary"></i>
+                                                        {% endif %}
+                                                    </div>
+                                                    <div class="flex-grow-1">
+                                                        <h6 class="card-title mb-1">
+                                                            <a href="{% url 'notes:detail' note.id %}" class="text-decoration-none text-dark fw-bold">
+                                                                {{ note.title|truncatechars:40 }}
+                                                            </a>
+                                                        </h6>
+                                                        <p class="card-text small text-muted mb-1">
+                                                            {{ note.subject.name|default:"General" }} • Sem {{ note.semester|default:"1" }}
+                                                        </p>
+                                                        <div class="d-flex justify-content-between align-items-center">
+                                                            <small class="text-muted">
+                                                                <i class="fas fa-download me-1"></i> {{ note.download_count|default:"0" }}
+                                                            </small>
+                                                            <small class="text-muted">
+                                                                <i class="fas fa-clock me-1"></i> {{ note.uploaded_at|timesince }} ago
+                                                            </small>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                {% else %}
+                                <div class="text-center py-5 bg-light rounded-3">
+                                    <i class="fas fa-book fa-3x text-muted mb-3"></i>
+                                    <p class="text-muted mb-2">No recent notes available</p>
+                                    <a href="{% url 'notes:list' %}" class="btn btn-primary btn-sm">
+                                        Browse Notes <i class="fas fa-arrow-right ms-1"></i>
+                                    </a>
+                                </div>
+                                {% endif %}
+                            </div>
+                            
+                            <!-- Quick Actions -->
+                            <div class="mt-4 pt-3 border-top">
+                                <h5 class="fw-bold mb-3">
+                                    <i class="fas fa-bolt text-warning me-2"></i>Quick Actions
+                                </h5>
+                                <div class="row g-2">
+                                    <div class="col-6 col-md-3">
+                                        <a href="{% url 'notes:upload' %}" class="btn btn-outline-primary w-100 py-3 d-flex flex-column align-items-center quick-action-btn">
+                                            <i class="fas fa-upload fa-2x mb-2"></i>
+                                            <span class="small">Upload Notes</span>
+                                        </a>
+                                    </div>
+                                    <div class="col-6 col-md-3">
+                                        <a href="{% url 'quizzes:generate' %}" class="btn btn-outline-success w-100 py-3 d-flex flex-column align-items-center quick-action-btn">
+                                            <i class="fas fa-brain fa-2x mb-2"></i>
+                                            <span class="small">Take Quiz</span>
+                                        </a>
+                                    </div>
+                                    <div class="col-6 col-md-3">
+                                        <a href="{% url 'dsa:practice_problems' %}" class="btn btn-outline-info w-100 py-3 d-flex flex-column align-items-center quick-action-btn">
+                                            <i class="fas fa-code fa-2x mb-2"></i>
+                                            <span class="small">Practice DSA</span>
+                                        </a>
+                                    </div>
+                                    <div class="col-6 col-md-3">
+                                        <a href="{% url 'videos:upload' %}" class="btn btn-outline-warning w-100 py-3 d-flex flex-column align-items-center quick-action-btn">
+                                            <i class="fas fa-video fa-2x mb-2"></i>
+                                            <span class="small">Upload Video</span>
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Dashboard - CampusIQ{% endblock %}
+
+{% block extra_css %}
+<style>
+    .stat-card {
+        border: none;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        border-left: 4px solid #0d6efd;
+        transition: transform 0.2s;
+    }
+    .stat-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    .stat-icon {
+        width: 50px;
+        height: 50px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .nav-link-custom {
+        color: #6c757d;
+        font-weight: 500;
+        padding: 0.75rem 1rem;
+    }
+    .nav-link-custom.active {
+        color: #0d6efd;
+        border-bottom: 2px solid #0d6efd;
+    }
+    .activity-item {
+        padding: 0.75rem;
+        border-bottom: 1px solid #f0f0f0;
+    }
+    .activity-item:last-child {
+        border-bottom: none;
+    }
+    .badge-status {
+        padding: 0.35rem 0.65rem;
+        font-size: 0.75rem;
+        font-weight: 500;
+        border-radius: 20px;
+    }
+    .progress-sm {
+        height: 6px;
+        border-radius: 3px;
+    }
+    .hover-shadow:hover {
+        box-shadow: 0 4px 8px rgba(0,0,0,0.08);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+    <!-- Welcome Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card bg-primary text-white border-0">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h2 class="fw-bold mb-2">Welcome back, {{ user.first_name|default:user.username }}! 👋</h2>
+                            <p class="mb-0 opacity-75">
+                                {% if user.is_student %}
+                                Continue your learning journey with AI-powered tools.
+                                {% elif user.is_faculty %}
+                                Guide students and review their contributions.
+                                {% else %}
+                                Manage your CampusIQ learning platform.
+                                {% endif %}
+                            </p>
+                        </div>
+                        <span class="badge bg-white text-primary p-3 rounded-pill">
+                            Level {{ user.profile.level|default:"1" }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card stat-card h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="stat-icon bg-primary bg-opacity-10 me-3">
+                            <i class="fas fa-star text-primary"></i>
+                        </div>
+                        <div>
+                            <h6 class="text-muted mb-1">Points</h6>
+                            <h3 class="fw-bold mb-0">{{ user.profile.contribution_points|default:"0" }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card h-100" style="border-left-color: #198754;">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="stat-icon bg-success bg-opacity-10 me-3">
+                            <i class="fas fa-book-open text-success"></i>
+                        </div>
+                        <div>
+                            <h6 class="text-muted mb-1">Notes</h6>
+                            <h3 class="fw-bold mb-0">{{ user_notes|default:"0" }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card h-100" style="border-left-color: #0dcaf0;">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="stat-icon bg-info bg-opacity-10 me-3">
+                            <i class="fas fa-video text-info"></i>
+                        </div>
+                        <div>
+                            <h6 class="text-muted mb-1">Videos</h6>
+                            <h3 class="fw-bold mb-0">{{ user_videos|default:"0" }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card h-100" style="border-left-color: #ffc107;">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="stat-icon bg-warning bg-opacity-10 me-3">
+                            <i class="fas fa-question-circle text-warning"></i>
+                        </div>
+                        <div>
+                            <h6 class="text-muted mb-1">Quizzes</h6>
+                            <h3 class="fw-bold mb-0">{{ user_quizzes|default:"0" }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content Tabs -->
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-0 pt-3">
+                    <ul class="nav nav-tabs border-0">
+                        <li class="nav-item">
+                            <a class="nav-link nav-link-custom active" data-bs-toggle="tab" href="#activity">
+                                <i class="fas fa-history me-2"></i>Activity
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link nav-link-custom" data-bs-toggle="tab" href="#progress">
+                                <i class="fas fa-chart-line me-2"></i>Progress
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link nav-link-custom" data-bs-toggle="tab" href="#contributions">
+                                <i class="fas fa-hands-helping me-2"></i>Contributions
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+                <div class="card-body p-4">
+                    <div class="tab-content">
+                        <!-- Activity Tab -->
+                        <div class="tab-pane fade show active" id="activity">
+                            <h5 class="fw-bold mb-3">Recent Notes</h5>
+                            {% if recent_notes %}
+                                {% for note in recent_notes|slice:":3" %}
+                                <div class="activity-item">
+                                    <div class="d-flex">
+                                        <i class="fas fa-file-alt text-primary me-3 mt-1"></i>
+                                        <div class="flex-grow-1">
+                                            <a href="{% url 'notes:detail' note.id %}" class="text-dark text-decoration-none fw-bold">
+                                                {{ note.title|truncatechars:50 }}
+                                            </a>
+                                            <div class="d-flex gap-3 mt-1">
+                                                <small class="text-muted">
+                                                    <i class="fas fa-download me-1"></i>{{ note.download_count|default:"0" }}
+                                                </small>
+                                                <small class="text-muted">
+                                                    <i class="fas fa-clock me-1"></i>{{ note.uploaded_at|timesince }} ago
+                                                </small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                                <div class="text-center mt-3">
+                                    <a href="{% url 'notes:list' %}" class="btn btn-sm btn-outline-primary">View All Notes</a>
+                                </div>
+                            {% else %}
+                                <p class="text-muted text-center py-4">No recent activity</p>
+                            {% endif %}
+                        </div>
+
+                        <!-- Progress Tab -->
+                        <div class="tab-pane fade" id="progress">
+                            <h5 class="fw-bold mb-4">Subject Progress</h5>
+                            
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between mb-1">
+                                    <span>Data Structures</span>
+                                    <span>{{ subject_mastery.dsa|default:"65" }}%</span>
+                                </div>
+                                <div class="progress progress-sm">
+                                    <div class="progress-bar bg-primary" style="width: {{ subject_mastery.dsa|default:'65' }}%;"></div>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between mb-1">
+                                    <span>Algorithms</span>
+                                    <span>{{ subject_mastery.algorithms|default:"30" }}%</span>
+                                </div>
+                                <div class="progress progress-sm">
+                                    <div class="progress-bar bg-success" style="width: {{ subject_mastery.algorithms|default:'30' }}%;"></div>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between mb-1">
+                                    <span>Operating Systems</span>
+                                    <span>{{ subject_mastery.os|default:"85" }}%</span>
+                                </div>
+                                <div class="progress progress-sm">
+                                    <div class="progress-bar bg-info" style="width: {{ subject_mastery.os|default:'85' }}%;"></div>
+                                </div>
+                            </div>
+                            
+                            <div class="text-center mt-4">
+                                <a href="{% url 'dashboard:progress' %}" class="btn btn-primary btn-sm">View Full Progress</a>
+                            </div>
+                        </div>
+
+                        <!-- Contributions Tab -->
+                        <div class="tab-pane fade" id="contributions">
+                            <h5 class="fw-bold mb-3">Recent Contributions</h5>
+                            {% if recent_contributions %}
+                                {% for item in recent_contributions|slice:":4" %}
+                                <div class="activity-item">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <span class="fw-bold">{{ item.title|truncatechars:35 }}</span>
+                                            <div class="mt-1">
+                                                <span class="badge-status 
+                                                    {% if item.status == 'approved' %}bg-success text-white
+                                                    {% elif item.status == 'pending' %}bg-warning text-dark
+                                                    {% else %}bg-secondary text-white{% endif %}">
+                                                    {{ item.status|title }}
+                                                </span>
+                                                <small class="text-muted ms-2">+{{ item.points|default:"0" }} pts</small>
+                                            </div>
+                                        </div>
+                                        <small class="text-muted">{{ item.created_at|date:"M d" }}</small>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            {% else %}
+                                <p class="text-muted text-center py-4">No contributions yet</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <!-- Profile Card -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body text-center p-4">
+                    {% if user.profile.profile_picture %}
+                    <img src="{{ user.profile.profile_picture.url }}" 
+                         class="rounded-circle mb-3 border" width="80" height="80" 
+                         style="object-fit: cover;">
+                    {% else %}
+                    <div class="bg-light rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3" 
+                         style="width: 80px; height: 80px;">
+                        <i class="fas fa-user fa-2x text-muted"></i>
+                    </div>
+                    {% endif %}
+                    
+                    <h5 class="fw-bold mb-1">{{ user.get_full_name|default:user.username }}</h5>
+                    <p class="text-muted small mb-3">
+                        {% if user.is_student %}Student
+                        {% elif user.is_faculty %}Faculty
+                        {% else %}Member{% endif %}
+                        • {{ user.email }}
+                    </p>
+                    
+                    <div class="d-flex gap-2 justify-content-center">
+                        <a href="{% url 'accounts:profile' %}" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-user-edit me-1"></i>Profile
+                        </a>
+                        <a href="{% url 'hall_of_fame:my_recognition' %}" class="btn btn-outline-warning btn-sm">
+                            <i class="fas fa-trophy me-1"></i>Badges
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white border-0 pt-3">
+                    <h6 class="fw-bold mb-0"><i class="fas fa-bolt me-2 text-warning"></i>Quick Actions</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <a href="{% url 'notes:upload' %}" class="btn btn-outline-primary w-100">
+                                <i class="fas fa-upload me-2"></i>Upload Notes
+                            </a>
+                        </div>
+                        <div class="col-6">
+                            <a href="{% url 'quizzes:generate' %}" class="btn btn-outline-success w-100">
+                                <i class="fas fa-play me-2"></i>Take Quiz
+                            </a>
+                        </div>
+                        <div class="col-6">
+                            <a href="{% url 'dsa:practice_problems' %}" class="btn btn-outline-info w-100">
+                                <i class="fas fa-code me-2"></i>Practice DSA
+                            </a>
+                        </div>
+                        <div class="col-6">
+                            <a href="{% url 'videos:upload' %}" class="btn btn-outline-warning w-100">
+                                <i class="fas fa-video me-2"></i>Upload Video
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Faculty Section -->
+            {% if user.is_faculty %}
+            <div class="card border-0 shadow-sm bg-warning bg-opacity-10">
+                <div class="card-body">
+                    <h6 class="fw-bold mb-3"><i class="fas fa-clipboard-check me-2 text-warning"></i>Pending Reviews</h6>
+                    <p class="mb-2">You have <strong>{{ pending_reviews|default:"0" }}</strong> items to review</p>
+                    <a href="{% url 'notes:approval_list' %}" class="btn btn-warning w-100">
+                        <i class="fas fa-arrow-right me-2"></i>Review Now
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Initialize tooltips if any
+document.addEventListener('DOMContentLoaded', function() {
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    tooltipTriggerList.map(function(tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+});
+</script>
+{% endblock %}
+                        
+                        <!-- My Contributions Tab -->
+                        <div class="tab-pane fade" id="my-contributions" role="tabpanel" aria-labelledby="my-contributions-tab">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h5 class="fw-bold mb-0">
+                                    <i class="fas fa-history text-primary me-2"></i>Contribution History
+                                </h5>
+                                <a href="{% url 'dashboard:contributions' %}" class="btn btn-sm btn-outline-primary">
+                                    View All <i class="fas fa-arrow-right ms-1"></i>
+                                </a>
+                            </div>
+                            
+                            {% if recent_contributions %}
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Content</th>
+                                            <th>Type</th>
+                                            <th>Status</th>
+                                            <th>Points</th>
+                                            <th>Date</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for contribution in recent_contributions %}
+                                        <tr>
+                                            <td>
+                                                <small class="fw-bold">{{ contribution.title|truncatechars:30 }}</small>
+                                            </td>
+                                            <td>
+                                                {% if contribution.content_type == 'note' %}
+                                                <span class="badge bg-secondary">Note</span>
+                                                {% elif contribution.content_type == 'video' %}
+                                                <span class="badge bg-info">Video</span>
+                                                {% elif contribution.content_type == 'quiz' %}
+                                                <span class="badge bg-warning">Quiz</span>
+                                                {% else %}
+                                                <span class="badge bg-primary">Other</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                {% if contribution.status == 'approved' %}
+                                                <span class="text-success"><i class="fas fa-check-circle me-1"></i> Approved</span>
+                                                {% elif contribution.status == 'pending' %}
+                                                <span class="text-warning"><i class="fas fa-clock me-1"></i> Pending</span>
+                                                {% elif contribution.status == 'rejected' %}
+                                                <span class="text-danger"><i class="fas fa-times-circle me-1"></i> Rejected</span>
+                                                {% else %}
+                                                <span class="text-muted"><i class="fas fa-question-circle me-1"></i> Draft</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                <span class="fw-bold text-success">+{{ contribution.points|default:"0" }}</span>
+                                            </td>
+                                            <td>
+                                                <small class="text-muted" title="{{ contribution.created_at|date:'M d, Y H:i' }}">
+                                                    {{ contribution.created_at|timesince }} ago
+                                                </small>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                            {% else %}
+                            <div class="text-center py-5 bg-light rounded-3">
+                                <i class="fas fa-box-open fa-3x text-muted mb-3"></i>
+                                <p class="text-muted mb-2">No contributions yet</p>
+                                <p class="text-muted small mb-3">Start sharing your knowledge to earn points!</p>
+                                <a href="{% url 'notes:upload' %}" class="btn btn-primary btn-sm">
+                                    <i class="fas fa-upload me-1"></i>Upload Notes
+                                </a>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Right Column (Sidebar) -->
+        <div class="col-lg-4">
+            <!-- Profile Card -->
+            <div class="card shadow-sm border-0 text-center mb-4">
+                <div class="card-body p-4">
+                    {% if user.profile.profile_picture %}
+                    <img src="{{ user.profile.profile_picture.url }}" 
+                         class="rounded-circle mb-3 border border-3 border-primary" 
+                         width="100" height="100" 
+                         style="object-fit: cover;"
+                         alt="{{ user.get_full_name }}">
+                    {% else %}
+                    <div class="bg-light rounded-circle d-inline-flex align-items-center justify-content-center mb-3 border border-3 border-primary" 
+                         style="width: 100px; height: 100px;">
+                        <i class="fas fa-user fa-3x text-muted"></i>
+                    </div>
+                    {% endif %}
+                    
+                    <h5 class="fw-bold mb-1">{{ user.get_full_name|default:user.username }}</h5>
+                    <p class="text-muted small mb-3">
+                        <i class="fas fa-tag me-1"></i>
+                        {% if user.is_student %}Student
+                        {% elif user.is_faculty %}Faculty
+                        {% elif user.is_staff %}Administrator
+                        {% else %}Member{% endif %}
+                        {% if user.profile.department %} • {{ user.profile.department }}{% endif %}
+                    </p>
+                    
+                    <div class="d-flex justify-content-center gap-2 mb-3 flex-wrap">
+                        {% if user.profile.semester %}
+                        <span class="badge bg-light text-dark border px-3 py-2">
+                            <i class="fas fa-calendar-alt me-1"></i>Sem {{ user.profile.semester }}
+                        </span>
+                        {% endif %}
+                        {% if user.profile.registration_number %}
+                        <span class="badge bg-light text-dark border px-3 py-2">
+                            <i class="fas fa-id-card me-1"></i>{{ user.profile.registration_number }}
+                        </span>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="d-flex justify-content-center gap-2">
+                        <a href="{% url 'accounts:profile' %}" class="btn btn-outline-primary btn-sm px-4 rounded-pill">
+                            <i class="fas fa-user-edit me-1"></i>Edit Profile
+                        </a>
+                        <a href="{% url 'hall_of_fame:my_recognition' %}" class="btn btn-outline-warning btn-sm px-4 rounded-pill">
+                            <i class="fas fa-trophy me-1"></i>Badges
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Faculty Actions (if faculty) -->
+            {% if user.is_faculty %}
+            <div class="card shadow-sm border-0 mb-4 bg-warning bg-opacity-10">
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="bg-warning rounded-circle p-3 me-3">
+                            <i class="fas fa-clipboard-check fa-lg text-white"></i>
+                        </div>
+                        <div>
+                            <h6 class="fw-bold text-warning-emphasis mb-0">Pending Reviews</h6>
+                            <p class="small text-muted mb-0">Items awaiting your approval</p>
+                        </div>
+                    </div>
+                    
+                    <div class="text-center mb-3">
+                        <span class="display-4 fw-bold text-warning">{{ pending_reviews|default:"0" }}</span>
+                        <span class="text-muted"> pending</span>
+                    </div>
+                    
+                    <a href="{% url 'notes:approval_list' %}" class="btn btn-warning w-100 fw-bold">
+                        <i class="fas fa-arrow-right me-2"></i>Review Now
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+            
+            <!-- Recent Downloads (if student) -->
+            {% if user.is_student and recent_downloads %}
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white py-3">
+                    <h6 class="fw-bold mb-0">
+                        <i class="fas fa-download text-primary me-2"></i>Recent Downloads
+                    </h6>
+                </div>
+                <div class="list-group list-group-flush">
+                    {% for download in recent_downloads|slice:":5" %}
+                    <a href="{% url 'notes:detail' download.note.id %}" 
+                       class="list-group-item list-group-item-action px-3 py-3">
+                        <div class="d-flex align-items-center">
+                            <i class="fas fa-file-pdf text-danger me-3 fs-4"></i>
+                            <div class="flex-grow-1">
+                                <div class="fw-bold small text-truncate" style="max-width: 180px;">
+                                    {{ download.note.title }}
+                                </div>
+                                <small class="text-muted">
+                                    <i class="fas fa-clock me-1"></i>{{ download.downloaded_at|timesince }} ago
+                                </small>
+                            </div>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+            
+            <!-- Study Streak & Activity -->
+            <div class="card shadow-sm border-0 bg-dark text-white">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h6 class="mb-0 fw-bold">
+                            <i class="fas fa-fire text-danger me-2"></i>Study Streak
+                        </h6>
+                        <span class="badge bg-danger px-3 py-2">{{ streak_days|default:"3" }} Days</span>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between text-center mb-3">
+                        {% for day in "MTWTFSS"|make_list %}
+                        <div>
+                            <div class="small mb-2">{{ day }}</div>
+                            <div class="activity-dot 
+                                {% if forloop.counter <= streak_days|default:3 %}bg-danger{% else %}bg-secondary{% endif %}"
+                                 style="width: 12px; height: 12px;"></div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    
+                    <div class="text-center small opacity-75">
+                        {% with streak=streak_days|default:0 %}
+                            {% if streak >= 7 %}
+                            <i class="fas fa-crown text-warning me-1"></i> Amazing! 7+ day streak!
+                            {% elif streak >= 3 %}
+                            <i class="fas fa-fire text-danger me-1"></i> Keep it up! {{ streak }} days strong!
+                            {% else %}
+                            <i class="fas fa-seedling text-success me-1"></i> Start your streak today!
+                            {% endif %}
+                        {% endwith %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Circular progress animation
+    const circularProgress = document.querySelector('.circular-progress');
+    if (circularProgress) {
+        const percent = circularProgress.getAttribute('data-percent') || '28';
+        const size = 150;
+        const radius = 15.9155;
+        const circumference = 2 * Math.PI * radius;
+        const offset = circumference - (percent / 100) * circumference;
+        
+        // Clear existing content but keep the percent span
+        const percentSpan = circularProgress.querySelector('.percent');
+        circularProgress.innerHTML = '';
+        
+        // Create SVG
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("width", size);
+        svg.setAttribute("height", size);
+        svg.setAttribute("viewBox", "0 0 36 36");
+        svg.setAttribute("class", "circular-chart");
+        
+        // Background circle
+        const circleBg = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        circleBg.setAttribute("cx", "18");
+        circleBg.setAttribute("cy", "18");
+        circleBg.setAttribute("r", radius.toString());
+        circleBg.setAttribute("fill", "none");
+        circleBg.setAttribute("stroke", "#e9ecef");
+        circleBg.setAttribute("stroke-width", "2");
+        
+        // Progress circle
+        const circleFill = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        circleFill.setAttribute("cx", "18");
+        circleFill.setAttribute("cy", "18");
+        circleFill.setAttribute("r", radius.toString());
+        circleFill.setAttribute("fill", "none");
+        circleFill.setAttribute("stroke", "#0d6efd");
+        circleFill.setAttribute("stroke-width", "2");
+        circleFill.setAttribute("stroke-dasharray", circumference.toString());
+        circleFill.setAttribute("stroke-dashoffset", offset.toString());
+        circleFill.setAttribute("stroke-linecap", "round");
+        circleFill.style.transform = "rotate(-90deg)";
+        circleFill.style.transformOrigin = "50% 50%";
+        circleFill.style.transition = "stroke-dashoffset 1s ease-in-out";
+        
+        svg.appendChild(circleBg);
+        svg.appendChild(circleFill);
+        circularProgress.appendChild(svg);
+        
+        // Add percent span back
+        if (percentSpan) {
+            circularProgress.appendChild(percentSpan);
+        } else {
+            const newPercentSpan = document.createElement('span');
+            newPercentSpan.className = 'percent';
+            newPercentSpan.textContent = percent + '%';
+            circularProgress.appendChild(newPercentSpan);
+        }
+    }
+    
+    // Tab switching with URL hash support
+    const hash = window.location.hash;
+    if (hash) {
+        const tabTrigger = document.querySelector(`[data-bs-target="${hash}"]`);
+        if (tabTrigger) {
+            const tab = new bootstrap.Tab(tabTrigger);
+            tab.show();
+        }
+    }
+    
+    // Add hash to URL when tab is clicked
+    const tabTriggers = document.querySelectorAll('.nav-tabs-custom .nav-link');
+    tabTriggers.forEach(trigger => {
+        trigger.addEventListener('click', function() {
+            const target = this.getAttribute('data-bs-target');
+            window.location.hash = target;
+        });
+    });
+    
+    // Initialize tooltips if any
+    const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    tooltipTriggerList.map(function(tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+});
+</script>
+{% endblock %}

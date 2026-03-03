@@ -1,0 +1,251 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+{% load static %}
+
+{% block title %}Review Note - CampusIQ{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-header bg-warning text-white">
+                <h4 class="mb-0"><i class="fas fa-check-circle me-2"></i>Review Note</h4>
+            </div>
+            <div class="card-body">
+                <!-- Note Details -->
+                <div class="mb-4">
+                    <h5>{{ note.title }}</h5>
+                    <p class="text-muted">{{ note.description|linebreaks }}</p>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="card bg-light mb-3">
+                                <div class="card-body">
+                                    <h6 class="card-title">File Information</h6>
+                                    <p class="mb-1">
+                                        <i class="fas fa-file me-2 text-primary"></i>
+                                        {{ note.file_type|upper }} File
+                                    </p>
+                                    <p class="mb-1">
+                                        <i class="fas fa-weight me-2 text-primary"></i>
+                                        {{ note.format_file_size }}
+                                    </p>
+                                    <p class="mb-0">
+                                        <i class="fas fa-download me-2 text-primary"></i>
+                                        <a href="{% url 'notes:download' note.id %}" class="text-decoration-none">Download File</a>
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card bg-light mb-3">
+                                <div class="card-body">
+                                    <h6 class="card-title">Academic Information</h6>
+                                    <p class="mb-1">
+                                        <i class="fas fa-graduation-cap me-2 text-success"></i>
+                                        Semester {{ note.semester }}
+                                    </p>
+                                    <p class="mb-1">
+                                        <i class="fas fa-book-open me-2 text-success"></i>
+                                        {{ note.subject.name }}
+                                    </p>
+                                    <p class="mb-0">
+                                        <i class="fas fa-user me-2 text-success"></i>
+                                        {{ note.uploaded_by.get_full_name }}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- AI Content Preview -->
+                {% if note.summary or note.key_points %}
+                <div class="mb-4">
+                    <h6>AI-Generated Content</h6>
+                    {% if note.summary %}
+                    <div class="card mb-3">
+                        <div class="card-header bg-info text-white">
+                            <i class="fas fa-robot me-2"></i>Summary
+                        </div>
+                        <div class="card-body">
+                            <p class="mb-0">{{ note.summary|linebreaks }}</p>
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    {% if note.key_points %}
+                    <div class="card">
+                        <div class="card-header bg-success text-white">
+                            <i class="fas fa-key me-2"></i>Key Points
+                        </div>
+                        <div class="card-body">
+                            <ul class="mb-0">
+                                {% for point in note.key_points %}
+                                <li>{{ point }}</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endif %}
+                
+                <!-- Review Form -->
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <div class="mb-4">
+                        {{ form.status|as_crispy_field }}
+                    </div>
+                    
+                    <div class="mb-4" id="rejection-reason-field">
+                        {{ form.rejection_reason|as_crispy_field }}
+                        <small class="text-muted">Please provide a clear reason for rejection to help the uploader improve.</small>
+                    </div>
+                    
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>Review Guidelines:</strong>
+                        <ul class="mb-0 mt-2">
+                            <li>Check for academic accuracy and completeness</li>
+                            <li>Ensure content follows academic integrity guidelines</li>
+                            <li>Verify that the file is readable and properly formatted</li>
+                            <li>Consider the educational value for other students</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between">
+                        <button type="submit" class="btn btn-warning">
+                            <i class="fas fa-check-circle me-2"></i>Submit Review
+                        </button>
+                        <a href="{% url 'notes:approval_list' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-times me-2"></i>Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <!-- Uploader Information -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-user me-2"></i>Uploader Information</h6>
+            </div>
+            <div class="card-body">
+                <div class="text-center mb-3">
+                    {% if note.uploaded_by.profile_picture %}
+                    <img src="{{ note.uploaded_by.profile_picture.url }}" alt="Profile" class="rounded-circle mb-3" width="100" height="100" style="object-fit: cover;">
+                    {% else %}
+                    <div class="bg-light rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 100px; height: 100px;">
+                        <i class="fas fa-user fa-3x text-muted"></i>
+                    </div>
+                    {% endif %}
+                    <h5>{{ note.uploaded_by.get_full_name }}</h5>
+                    <p class="text-muted">
+                        <span class="badge bg-primary">{{ note.uploaded_by.get_role_display }}</span>
+                        {% if note.uploaded_by.department %}
+                        <span class="badge bg-secondary">{{ note.uploaded_by.department }}</span>
+                        {% endif %}
+                    </p>
+                </div>
+                
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        Notes Uploaded
+                        <span class="badge bg-primary rounded-pill">{{ note.uploaded_by.notes_uploaded }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        Contribution Points
+                        <span class="badge bg-success rounded-pill">{{ note.uploaded_by.contribution_points }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        Member Since
+                        <span class="text-muted">{{ note.uploaded_by.date_joined|date:"M Y" }}</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+        
+        <!-- Review History -->
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-history me-2"></i>Review History</h6>
+            </div>
+            <div class="card-body">
+                {% if note.reviewed_by %}
+                <div class="d-flex align-items-center mb-3">
+                    {% if note.reviewed_by.profile_picture %}
+                    <img src="{{ note.reviewed_by.profile_picture.url }}" alt="Profile" class="rounded-circle me-3" width="40" height="40" style="object-fit: cover;">
+                    {% else %}
+                    <div class="bg-light rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 40px; height: 40px;">
+                        <i class="fas fa-user text-muted"></i>
+                    </div>
+                    {% endif %}
+                    <div>
+                        <h6 class="mb-0">{{ note.reviewed_by.get_full_name }}</h6>
+                        <small class="text-muted">Reviewed on {{ note.reviewed_at|date:"M d, Y" }}</small>
+                    </div>
+                </div>
+                <p class="mb-0">
+                    <strong>Status:</strong> 
+                    <span class="badge {% if note.status == 'approved' %}bg-success{% else %}bg-danger{% endif %}">
+                        {{ note.get_status_display }}
+                    </span>
+                </p>
+                {% if note.rejection_reason %}
+                <p class="mt-2 mb-0">
+                    <strong>Reason:</strong> {{ note.rejection_reason }}
+                </p>
+                {% endif %}
+                {% else %}
+                <div class="text-center py-3">
+                    <i class="fas fa-clock fa-2x text-muted mb-3"></i>
+                    <p class="text-muted">Awaiting first review</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Toggle rejection reason field
+    function toggleRejectionReason() {
+        const status = $('#id_status').val();
+        if (status === 'rejected') {
+            $('#rejection-reason-field').show();
+        } else {
+            $('#rejection-reason-field').hide();
+        }
+    }
+    
+    // Initial toggle
+    toggleRejectionReason();
+    
+    // Toggle on change
+    $('#id_status').change(function() {
+        toggleRejectionReason();
+    });
+    
+    // Form validation
+    $('form').submit(function(e) {
+        const status = $('#id_status').val();
+        const rejectionReason = $('#id_rejection_reason').val().trim();
+        
+        if (status === 'rejected' && !rejectionReason) {
+            e.preventDefault();
+            alert('Please provide a reason for rejection.');
+            return false;
+        }
+        
+        return true;
+    });
+});
+</script>
+{% endblock %}
+{% endblock %}

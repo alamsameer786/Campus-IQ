@@ -1,0 +1,526 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Review Questions - CampusIQ{% endblock %}
+
+{% block extra_css %}
+<style>
+    .review-card {
+        border-left: 4px solid;
+        border-radius: 12px;
+        margin-bottom: 1rem;
+        transition: all 0.3s ease;
+    }
+    .review-card:hover {
+        transform: translateX(5px);
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    }
+    .review-card.pending {
+        border-left-color: #ffc107;
+    }
+    .review-card .status-badge {
+        position: absolute;
+        top: 1rem;
+        right: 1rem;
+    }
+    .review-section {
+        background: #f8f9fa;
+        border-radius: 8px;
+        padding: 1rem;
+        margin-bottom: 1rem;
+    }
+    .review-actions {
+        position: sticky;
+        bottom: 0;
+        background: white;
+        padding: 1rem;
+        border-top: 1px solid #dee2e6;
+        z-index: 100;
+    }
+    .question-preview {
+        max-height: 200px;
+        overflow-y: auto;
+        padding: 1rem;
+        background: white;
+        border-radius: 8px;
+        border: 1px solid #dee2e6;
+    }
+    .review-stats {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 12px;
+        padding: 1.5rem;
+    }
+    .feedback-item {
+        padding: 0.75rem;
+        border-radius: 8px;
+        margin-bottom: 0.5rem;
+    }
+    .feedback-item.student {
+        background: #e7f1ff;
+        border-left: 3px solid #0d6efd;
+    }
+    .feedback-item.reviewer {
+        background: #e2e3e5;
+        border-left: 3px solid #6c757d;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">
+                <i class="fas fa-check-circle text-warning me-2"></i>Review Questions
+            </h2>
+            <p class="text-muted mb-0">Review and moderate questions submitted by the community</p>
+        </div>
+        <div class="d-flex gap-2">
+            <span class="badge bg-warning fs-6 p-3">
+                <i class="fas fa-clock me-2"></i>{{ pending_count }} Pending Review
+            </span>
+        </div>
+    </div>
+
+    <!-- Review Stats -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-3">
+            <div class="review-stats">
+                <div class="d-flex align-items-center">
+                    <div class="bg-white bg-opacity-25 rounded-circle p-3 me-3">
+                        <i class="fas fa-clock fa-2x"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-white mb-0">{{ pending_count }}</h3>
+                        <span class="text-white-50">Pending</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-white bg-opacity-25 rounded-circle p-3 me-3">
+                            <i class="fas fa-check-circle fa-2x"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-white mb-0">{{ approved_count }}</h3>
+                            <span class="text-white-50">Approved Today</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-danger text-white border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-white bg-opacity-25 rounded-circle p-3 me-3">
+                            <i class="fas fa-times-circle fa-2x"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-white mb-0">{{ rejected_count }}</h3>
+                            <span class="text-white-50">Rejected</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-white bg-opacity-25 rounded-circle p-3 me-3">
+                            <i class="fas fa-users fa-2x"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-white mb-0">{{ reviewer_count }}</h3>
+                            <span class="text-white-50">Active Reviewers</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Tabs -->
+    <ul class="nav nav-tabs mb-4" id="reviewTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link {% if active_tab == 'pending' %}active{% endif %}" 
+                    id="pending-tab" data-bs-toggle="tab" data-bs-target="#pending" type="button">
+                <i class="fas fa-clock me-2"></i>Pending Review
+                <span class="badge bg-warning ms-2">{{ pending_count }}</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link {% if active_tab == 'approved' %}active{% endif %}" 
+                    id="approved-tab" data-bs-toggle="tab" data-bs-target="#approved" type="button">
+                <i class="fas fa-check-circle me-2"></i>Approved
+                <span class="badge bg-success ms-2">{{ approved_total }}</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link {% if active_tab == 'rejected' %}active{% endif %}" 
+                    id="rejected-tab" data-bs-toggle="tab" data-bs-target="#rejected" type="button">
+                <i class="fas fa-times-circle me-2"></i>Rejected
+                <span class="badge bg-danger ms-2">{{ rejected_total }}</span>
+            </button>
+        </li>
+    </ul>
+
+    <!-- Tab Content -->
+    <div class="tab-content" id="reviewTabsContent">
+        <!-- Pending Tab -->
+        <div class="tab-pane fade {% if active_tab == 'pending' %}show active{% endif %}" id="pending">
+            {% if pending_questions %}
+            <div class="row">
+                <!-- Questions List -->
+                <div class="col-lg-{% if selected_question %}5{% else %}12{% endif %}">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-white py-3">
+                            <h5 class="mb-0 fw-bold">Questions Awaiting Review</h5>
+                        </div>
+                        <div class="list-group list-group-flush">
+                            {% for question in pending_questions %}
+                            <a href="?question={{ question.id }}" 
+                               class="list-group-item list-group-item-action {% if selected_question and selected_question.id == question.id %}active{% endif %}">
+                                <div class="d-flex w-100 justify-content-between align-items-start">
+                                    <div>
+                                        <h6 class="mb-1">{{ question.question_text|truncatechars:60 }}</h6>
+                                        <small class="text-muted">
+                                            <i class="fas fa-user me-1"></i>{{ question.created_by.get_full_name }} • 
+                                            <i class="fas fa-clock me-1"></i>{{ question.created_at|timesince }} ago • 
+                                            <span class="badge bg-primary">{{ question.get_question_type_display }}</span>
+                                        </small>
+                                    </div>
+                                    <span class="badge bg-warning">Pending</span>
+                                </div>
+                            </a>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Review Panel -->
+                {% if selected_question %}
+                <div class="col-lg-7">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0 fw-bold">
+                                <i class="fas fa-clipboard-check me-2 text-primary"></i>Review Question
+                            </h5>
+                            <span class="badge bg-warning">Pending Review</span>
+                        </div>
+                        <div class="card-body">
+                            <!-- Question Details -->
+                            <div class="review-section">
+                                <h6 class="fw-bold mb-3">Question Details</h6>
+                                <div class="question-preview mb-3">
+                                    <p class="mb-0">{{ selected_question.question_text }}</p>
+                                </div>
+
+                                <!-- Type-specific details -->
+                                {% if selected_question.question_type == 'mcq' %}
+                                <div class="mt-3">
+                                    <label class="fw-bold mb-2">Options:</label>
+                                    <div class="row">
+                                        {% if selected_question.option_a %}
+                                        <div class="col-md-6 mb-2">
+                                            <div class="border rounded p-2 {% if selected_question.correct_answer == 'A' %}bg-success bg-opacity-10 border-success{% endif %}">
+                                                <strong>A.</strong> {{ selected_question.option_a }}
+                                                {% if selected_question.correct_answer == 'A' %}
+                                                <span class="badge bg-success float-end">Correct</span>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                        {% endif %}
+                                        {% if selected_question.option_b %}
+                                        <div class="col-md-6 mb-2">
+                                            <div class="border rounded p-2 {% if selected_question.correct_answer == 'B' %}bg-success bg-opacity-10 border-success{% endif %}">
+                                                <strong>B.</strong> {{ selected_question.option_b }}
+                                                {% if selected_question.correct_answer == 'B' %}
+                                                <span class="badge bg-success float-end">Correct</span>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                        {% endif %}
+                                        {% if selected_question.option_c %}
+                                        <div class="col-md-6 mb-2">
+                                            <div class="border rounded p-2 {% if selected_question.correct_answer == 'C' %}bg-success bg-opacity-10 border-success{% endif %}">
+                                                <strong>C.</strong> {{ selected_question.option_c }}
+                                                {% if selected_question.correct_answer == 'C' %}
+                                                <span class="badge bg-success float-end">Correct</span>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                        {% endif %}
+                                        {% if selected_question.option_d %}
+                                        <div class="col-md-6 mb-2">
+                                            <div class="border rounded p-2 {% if selected_question.correct_answer == 'D' %}bg-success bg-opacity-10 border-success{% endif %}">
+                                                <strong>D.</strong> {{ selected_question.option_d }}
+                                                {% if selected_question.correct_answer == 'D' %}
+                                                <span class="badge bg-success float-end">Correct</span>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                {% elif selected_question.question_type == 'tf' %}
+                                <div class="mt-3">
+                                    <label class="fw-bold mb-2">Answer:</label>
+                                    <div class="alert {% if selected_question.is_true %}alert-success{% else %}alert-danger{% endif %}">
+                                        <strong>{{ selected_question.is_true|yesno:"True,False" }}</strong>
+                                    </div>
+                                </div>
+                                {% elif selected_question.question_type == 'short' %}
+                                <div class="mt-3">
+                                    <label class="fw-bold mb-2">Expected Answer:</label>
+                                    <div class="bg-light p-3 rounded">
+                                        {{ selected_question.expected_answer|default:"No expected answer provided" }}
+                                    </div>
+                                    {% if selected_question.keywords %}
+                                    <div class="mt-2">
+                                        <label class="fw-bold mb-2">Keywords:</label>
+                                        <div class="d-flex flex-wrap gap-2">
+                                            {% for keyword in selected_question.keywords_list %}
+                                            <span class="badge bg-info">{{ keyword }}</span>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                {% endif %}
+
+                                <!-- Explanation -->
+                                {% if selected_question.explanation %}
+                                <div class="mt-3">
+                                    <label class="fw-bold mb-2">Explanation:</label>
+                                    <div class="bg-light p-3 rounded">
+                                        {{ selected_question.explanation }}
+                                    </div>
+                                </div>
+                                {% endif %}
+                            </div>
+
+                            <!-- Metadata -->
+                            <div class="row mb-4">
+                                <div class="col-md-6">
+                                    <div class="review-section">
+                                        <h6 class="fw-bold mb-3">Subject & Topic</h6>
+                                        <p class="mb-1"><strong>Subject:</strong> {{ selected_question.subject }}</p>
+                                        <p class="mb-1"><strong>Semester:</strong> {{ selected_question.semester }}</p>
+                                        <p class="mb-0"><strong>Topic:</strong> {{ selected_question.topic|default:"General" }}</p>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="review-section">
+                                        <h6 class="fw-bold mb-3">Submitter Info</h6>
+                                        <p class="mb-1"><strong>Name:</strong> {{ selected_question.created_by.get_full_name }}</p>
+                                        <p class="mb-1"><strong>Email:</strong> {{ selected_question.created_by.email }}</p>
+                                        <p class="mb-0"><strong>Submitted:</strong> {{ selected_question.created_at|date:"M d, Y g:i A" }}</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Previous Feedback -->
+                            {% if selected_question.feedback_history %}
+                            <div class="review-section mb-4">
+                                <h6 class="fw-bold mb-3">Feedback History</h6>
+                                {% for feedback in selected_question.feedback_history %}
+                                <div class="feedback-item {% if feedback.role == 'student' %}student{% else %}reviewer{% endif %}">
+                                    <div class="d-flex justify-content-between mb-1">
+                                        <strong>{{ feedback.user }}</strong>
+                                        <small class="text-muted">{{ feedback.created_at|timesince }} ago</small>
+                                    </div>
+                                    <p class="mb-0">{{ feedback.comment }}</p>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+
+                            <!-- Review Form -->
+                            <form method="post" action="{% url 'quizzes:review_question' selected_question.id %}">
+                                {% csrf_token %}
+                                <div class="review-section">
+                                    <h6 class="fw-bold mb-3">Review Decision</h6>
+                                    
+                                    <!-- Quality Check -->
+                                    <div class="mb-3">
+                                        <label class="fw-bold mb-2">Quality Checklist</label>
+                                        <div class="form-check mb-2">
+                                            <input class="form-check-input" type="checkbox" id="checkAccurate" required>
+                                            <label class="form-check-label" for="checkAccurate">
+                                                Question is academically accurate
+                                            </label>
+                                        </div>
+                                        <div class="form-check mb-2">
+                                            <input class="form-check-input" type="checkbox" id="checkClear" required>
+                                            <label class="form-check-label" for="checkClear">
+                                                Question is clear and unambiguous
+                                            </label>
+                                        </div>
+                                        <div class="form-check mb-2">
+                                            <input class="form-check-input" type="checkbox" id="checkAnswer" required>
+                                            <label class="form-check-label" for="checkAnswer">
+                                                Answer is correct
+                                            </label>
+                                        </div>
+                                        <div class="form-check mb-2">
+                                            <input class="form-check-input" type="checkbox" id="checkExplanation" required>
+                                            <label class="form-check-label" for="checkExplanation">
+                                                Explanation is helpful and accurate
+                                            </label>
+                                        </div>
+                                    </div>
+
+                                    <!-- Feedback -->
+                                    <div class="mb-3">
+                                        <label class="form-label fw-bold">Review Feedback</label>
+                                        <textarea name="feedback" class="form-control" rows="4" 
+                                                  placeholder="Provide feedback for the submitter..."></textarea>
+                                        <small class="text-muted">This feedback will be shared with the question submitter</small>
+                                    </div>
+
+                                    <!-- Review Actions -->
+                                    <div class="d-flex gap-3">
+                                        <button type="submit" name="action" value="approve" class="btn btn-success flex-grow-1">
+                                            <i class="fas fa-check-circle me-2"></i>Approve Question
+                                        </button>
+                                        <button type="submit" name="action" value="reject" class="btn btn-danger flex-grow-1">
+                                            <i class="fas fa-times-circle me-2"></i>Reject Question
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <div class="mb-4">
+                    <i class="fas fa-check-circle fa-4x text-success"></i>
+                </div>
+                <h4 class="text-success mb-3">All Caught Up!</h4>
+                <p class="text-muted mb-4">There are no questions pending review at the moment.</p>
+                <a href="{% url 'quizzes:question_bank' %}" class="btn btn-primary">
+                    <i class="fas fa-database me-2"></i>Browse Question Bank
+                </a>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Approved Tab -->
+        <div class="tab-pane fade {% if active_tab == 'approved' %}show active{% endif %}" id="approved">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0 fw-bold">Approved Questions</h5>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Question</th>
+                                <th>Type</th>
+                                <th>Subject</th>
+                                <th>Submitted By</th>
+                                <th>Approved By</th>
+                                <th>Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for question in approved_questions %}
+                            <tr>
+                                <td>{{ question.question_text|truncatechars:60 }}</td>
+                                <td><span class="badge bg-primary">{{ question.get_question_type_display }}</span></td>
+                                <td>{{ question.subject }}</td>
+                                <td>{{ question.created_by.get_full_name }}</td>
+                                <td>{{ question.reviewed_by.get_full_name|default:"—" }}</td>
+                                <td>{{ question.reviewed_at|date:"M d, Y" }}</td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-primary" 
+                                            data-bs-toggle="modal" data-bs-target="#viewModal{{ question.id }}">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Rejected Tab -->
+        <div class="tab-pane fade {% if active_tab == 'rejected' %}show active{% endif %}" id="rejected">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0 fw-bold">Rejected Questions</h5>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Question</th>
+                                <th>Type</th>
+                                <th>Subject</th>
+                                <th>Submitted By</th>
+                                <th>Rejection Reason</th>
+                                <th>Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for question in rejected_questions %}
+                            <tr>
+                                <td>{{ question.question_text|truncatechars:60 }}</td>
+                                <td><span class="badge bg-primary">{{ question.get_question_type_display }}</span></td>
+                                <td>{{ question.subject }}</td>
+                                <td>{{ question.created_by.get_full_name }}</td>
+                                <td>{{ question.rejection_reason|truncatechars:40 }}</td>
+                                <td>{{ question.reviewed_at|date:"M d, Y" }}</td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-primary" 
+                                            data-bs-toggle="modal" data-bs-target="#viewModal{{ question.id }}">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- View Modals -->
+{% for question in approved_questions %}
+<div class="modal fade" id="viewModal{{ question.id }}" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Question Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p><strong>Question:</strong> {{ question.question_text }}</p>
+                <p><strong>Type:</strong> {{ question.get_question_type_display }}</p>
+                <p><strong>Subject:</strong> {{ question.subject }}</p>
+                <p><strong>Difficulty:</strong> {{ question.get_difficulty_display }}</p>
+                {% if question.explanation %}
+                <p><strong>Explanation:</strong> {{ question.explanation }}</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Approval Queue - CampusIQ{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-check-circle me-2"></i>Notes Approval Queue</h2>
+    <div>
+        <span class="badge bg-warning fs-6 p-2">{{ notes.count }} Pending</span>
+    </div>
+</div>
+
+{% if notes %}
+<div class="table-responsive">
+    <table class="table table-hover">
+        <thead>
+            <tr>
+                <th>Title</th>
+                <th>Uploaded By</th>
+                <th>Subject</th>
+                <th>Semester</th>
+                <th>File Size</th>
+                <th>Uploaded</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for note in notes %}
+            <tr>
+                <td>
+                    <a href="{% url 'notes:detail' note.id %}" class="text-decoration-none">
+                        {{ note.title|truncatechars:40 }}
+                    </a>
+                </td>
+                <td>
+                    <div class="d-flex align-items-center">
+                        {% if note.uploaded_by.profile_picture %}
+                        <img src="{{ note.uploaded_by.profile_picture.url }}" alt="Profile" class="rounded-circle me-2" width="32" height="32" style="object-fit: cover;">
+                        {% else %}
+                        <div class="bg-light rounded-circle d-flex align-items-center justify-content-center me-2" style="width: 32px; height: 32px;">
+                            <i class="fas fa-user text-muted"></i>
+                        </div>
+                        {% endif %}
+                        {{ note.uploaded_by.get_full_name }}
+                    </div>
+                </td>
+                <td>{{ note.subject.name }}</td>
+                <td>Sem {{ note.semester }}</td>
+                <td>{{ note.format_file_size }}</td>
+                <td>{{ note.created_at|timesince }} ago</td>
+                <td>
+                    <div class="btn-group btn-group-sm">
+                        <a href="{% url 'notes:review' note.id %}" class="btn btn-primary">
+                            <i class="fas fa-eye me-1"></i>Review
+                        </a>
+                        <a href="{% url 'notes:detail' note.id %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-file me-1"></i>Preview
+                        </a>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="text-center py-5">
+    <i class="fas fa-check-circle fa-3x text-success mb-3"></i>
+    <h4 class="text-success">All Caught Up!</h4>
+    <p class="text-muted">There are no notes pending approval.</p>
+    <a href="{% url 'dashboard:home' %}" class="btn btn-primary">
+        <i class="fas fa-home me-2"></i>Go to Dashboard
+    </a>
+</div>
+{% endif %}
+{% endblock %}

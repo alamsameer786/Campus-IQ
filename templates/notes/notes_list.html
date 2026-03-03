@@ -1,0 +1,168 @@
+{% extends 'base.html' %}
+
+{% block title %}Notes Library - CampusIQ{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="/static/css/notes.css">
+{% endblock %}
+
+{% block content %}
+<div class="notes-container">
+    <!-- Page Header -->
+    <div class="page-header">
+        <div class="header-content">
+            <h1><i class="fas fa-book"></i> Notes Library</h1>
+            <p>Access and share study materials with your peers</p>
+        </div>
+        <a href="{% url 'notes:upload' %}" class="btn btn-primary">
+            <i class="fas fa-upload"></i> Upload Notes
+        </a>
+    </div>
+
+    <!-- Search and Filter Bar -->
+    <div class="filter-section">
+        <div class="search-box">
+            <i class="fas fa-search"></i>
+            <input type="text" id="searchInput" placeholder="Search notes by title, subject, or keywords...">
+        </div>
+        
+        <div class="filter-controls">
+            <div class="filter-group">
+                <label><i class="fas fa-calendar"></i> Semester</label>
+                <select id="semesterFilter" class="filter-select">
+                    <option value="">All Semesters</option>
+                    <option value="1">Semester 1</option>
+                    <option value="2">Semester 2</option>
+                    <option value="3">Semester 3</option>
+                    <option value="4">Semester 4</option>
+                    <option value="5">Semester 5</option>
+                    <option value="6">Semester 6</option>
+                    <option value="7">Semester 7</option>
+                    <option value="8">Semester 8</option>
+                </select>
+            </div>
+            
+            <div class="filter-group">
+                <label><i class="fas fa-book-open"></i> Subject</label>
+                <select id="subjectFilter" class="filter-select">
+                    <option value="">All Subjects</option>
+                    <option value="DSA">Data Structures</option>
+                    <option value="DBMS">Database Management</option>
+                    <option value="OS">Operating Systems</option>
+                    <option value="CN">Computer Networks</option>
+                    <option value="SE">Software Engineering</option>
+                    <option value="AI">Artificial Intelligence</option>
+                    <option value="ML">Machine Learning</option>
+                    <option value="WEB">Web Development</option>
+                </select>
+            </div>
+            
+            <div class="filter-group">
+                <label><i class="fas fa-sort"></i> Sort By</label>
+                <select id="sortFilter" class="filter-select">
+                    <option value="latest">Latest First</option>
+                    <option value="popular">Most Popular</option>
+                    <option value="title">Title A-Z</option>
+                    <option value="downloads">Most Downloaded</option>
+                </select>
+            </div>
+            
+            <button class="btn btn-secondary" onclick="resetFilters()">
+                <i class="fas fa-redo"></i> Reset
+            </button>
+        </div>
+    </div>
+
+    <!-- Notes Grid -->
+    <div class="notes-grid" id="notesGrid">
+        {% for note in notes %}
+        <div class="note-card" data-semester="{{ note.semester }}" data-subject="{{ note.subject }}">
+            <div class="note-header">
+                <div class="note-icon">
+                    <i class="fas fa-file-pdf"></i>
+                </div>
+                <div class="note-badge">
+                    {% if note.approved %}
+                    <span class="badge badge-success"><i class="fas fa-check-circle"></i> Verified</span>
+                    {% else %}
+                    <span class="badge badge-warning"><i class="fas fa-clock"></i> Pending</span>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="note-content">
+                <h3 class="note-title">{{ note.title }}</h3>
+                <p class="note-meta">
+                    <span><i class="fas fa-book"></i> {{ note.subject }}</span>
+                    <span><i class="fas fa-calendar"></i> Sem {{ note.semester }}</span>
+                </p>
+                <p class="note-description">{{ note.description|truncatewords:20 }}</p>
+                
+                <div class="note-tags">
+                    {% for tag in note.tags %}
+                    <span class="tag">{{ tag }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+            
+            <div class="note-footer">
+                <div class="note-stats">
+                    <span><i class="fas fa-download"></i> {{ note.downloads }}</span>
+                    <span><i class="fas fa-eye"></i> {{ note.views }}</span>
+                </div>
+                <div class="note-actions">
+                    <a href="{% url 'notes:detail' note.id %}" class="btn btn-sm btn-primary">
+                        <i class="fas fa-eye"></i> View
+                    </a>
+                    <a href="{% url 'notes:download' note.id %}" class="btn btn-sm btn-secondary">
+                        <i class="fas fa-download"></i>
+                    </a>
+                </div>
+            </div>
+            
+            <div class="note-author">
+                <i class="fas fa-user"></i>
+                <span>{{ note.uploaded_by.full_name }}</span>
+                <span class="note-date">{{ note.uploaded_at|timesince }} ago</span>
+            </div>
+        </div>
+        {% empty %}
+        <div class="empty-state">
+            <i class="fas fa-folder-open"></i>
+            <h3>No Notes Found</h3>
+            <p>Be the first to upload notes for this subject!</p>
+            <a href="{% url 'notes:upload' %}" class="btn btn-primary">
+                <i class="fas fa-upload"></i> Upload Notes
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if notes.has_other_pages %}
+    <div class="pagination">
+        {% if notes.has_previous %}
+        <a href="?page=1" class="page-link"><i class="fas fa-angle-double-left"></i></a>
+        <a href="?page={{ notes.previous_page_number }}" class="page-link"><i class="fas fa-angle-left"></i></a>
+        {% endif %}
+        
+        {% for num in notes.paginator.page_range %}
+            {% if notes.number == num %}
+            <span class="page-link active">{{ num }}</span>
+            {% elif num > notes.number|add:'-3' and num < notes.number|add:'3' %}
+            <a href="?page={{ num }}" class="page-link">{{ num }}</a>
+            {% endif %}
+        {% endfor %}
+        
+        {% if notes.has_next %}
+        <a href="?page={{ notes.next_page_number }}" class="page-link"><i class="fas fa-angle-right"></i></a>
+        <a href="?page={{ notes.paginator.num_pages }}" class="page-link"><i class="fas fa-angle-double-right"></i></a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="/static/js/notes.js"></script>
+{% endblock %}

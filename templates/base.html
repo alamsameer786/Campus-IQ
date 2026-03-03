@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, shrink-to-fit=no">
+    <title>{% block title %}CampusIQ - AI-Powered Learning Platform{% endblock %}</title>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Select2 -->
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <!-- Custom CSS -->
+    {% load static %}
+    <link href="{% static 'css/style.css' %}" rel="stylesheet">
+    
+    <style>
+        /* Additional inline styles for better visibility */
+        body {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background-color: #f8f9fa;
+        }
+        
+        .main-content {
+            flex: 1;
+            padding-top: 20px;
+            padding-bottom: 40px;
+        }
+        
+        .sidebar {
+            background-color: #ffffff;
+            min-height: calc(100vh - 56px);
+            box-shadow: inset -1px 0 0 rgba(0, 0, 0, .1);
+            padding-bottom: 20px;
+        }
+        
+        .sidebar .nav-link {
+            color: #333;
+            padding: 0.5rem 1rem;
+            margin: 0.2rem 0;
+            border-radius: 0.25rem;
+        }
+        
+        .sidebar .nav-link:hover {
+            background-color: #e9ecef;
+        }
+        
+        .sidebar .nav-link.active {
+            color: #0d6efd;
+            background-color: #e7f1ff;
+            font-weight: 500;
+        }
+        
+        .sidebar .nav-link i {
+            width: 1.5rem;
+            text-align: center;
+        }
+        
+        .footer {
+            margin-top: auto;
+            background-color: #212529;
+            color: #fff;
+        }
+        
+        .footer a:hover {
+            color: #fff !important;
+            text-decoration: underline !important;
+        }
+        
+        .contribution-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+        }
+        
+        .badge-gold {
+            background-color: #ffd700;
+            color: #000;
+        }
+        
+        .badge-silver {
+            background-color: #c0c0c0;
+            color: #000;
+        }
+        
+        .badge-bronze {
+            background-color: #cd7f32;
+            color: #fff;
+        }
+        
+        @media (max-width: 767.98px) {
+            .sidebar {
+                min-height: auto;
+                margin-bottom: 20px;
+            }
+        }
+        
+        .messages-container {
+            margin-bottom: 20px;
+        }
+        
+        .alert {
+            border-radius: 8px;
+            border: none;
+            box-shadow: 0 2px 4px rgba(0,0,0,.1);
+        }
+        
+        .quick-actions-section {
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 20px 0;
+        }
+        
+        .hover-text-white:hover {
+            color: #ffffff !important;
+        }
+        
+        .text-white-50 {
+            color: rgba(255, 255, 255, 0.7) !important;
+        }
+    </style>
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm sticky-top">
+        <div class="container-fluid">
+            <a class="navbar-brand fw-bold" href="{% url 'dashboard:home' %}">
+                <i class="fas fa-graduation-cap text-primary me-2"></i>CampusIQ
+            </a>
+            
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" 
+                    aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto align-items-center">
+                    {% if user.is_authenticated %}
+                        <!-- Search Bar (Optional) -->
+                        <li class="nav-item me-3 d-none d-lg-block">
+                            <form class="d-flex" role="search" action="{% url 'search:global' %}" method="GET">
+                                <input class="form-control form-control-sm" type="search" placeholder="Search..." aria-label="Search" name="q">
+                            </form>
+                        </li>
+                        
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" id="userDropdown" 
+                               role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                {% if user.profile_picture %}
+                                    <img src="{{ user.profile_picture.url }}" alt="Profile" class="rounded-circle me-2" 
+                                         width="36" height="36" style="object-fit: cover;">
+                                {% else %}
+                                    <div class="bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-2" 
+                                         style="width: 36px; height: 36px;">
+                                        <i class="fas fa-user text-primary"></i>
+                                    </div>
+                                {% endif %}
+                                <span class="d-none d-lg-inline me-2">{{ user.get_short_name|default:user.username }}</span>
+                                {% if user.contribution_points %}
+                                <span class="badge bg-success rounded-pill">{{ user.contribution_points }} pts</span>
+                                {% endif %}
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end shadow">
+                                <li><h6 class="dropdown-header">Welcome, {{ user.get_full_name|default:user.username }}</h6></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="{% url 'dashboard:home' %}">
+                                    <i class="fas fa-tachometer-alt me-2 text-primary"></i>Dashboard
+                                </a></li>
+                                <li><a class="dropdown-item" href="{% url 'accounts:profile' %}">
+                                    <i class="fas fa-user me-2 text-primary"></i>Profile
+                                </a></li>
+                                <li><a class="dropdown-item" href="{% url 'notes:my_uploads' %}">
+                                    <i class="fas fa-upload me-2 text-primary"></i>My Uploads
+                                </a></li>
+                                <li><a class="dropdown-item" href="{% url 'dashboard:contributions' %}">
+                                    <i class="fas fa-chart-line me-2 text-primary"></i>Contributions
+                                </a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                {% if user.is_faculty or user.is_admin_role %}
+                                <li><a class="dropdown-item" href="{% url 'notes:approval_list' %}">
+                                    <i class="fas fa-check-circle me-2 text-success"></i>Approve Notes
+                                </a></li>
+                                {% endif %}
+                                <li><a class="dropdown-item" href="{% url 'accounts:my_activity' %}">
+                                    <i class="fas fa-history me-2 text-info"></i>Activity Log
+                                </a></li>
+                                <li><a class="dropdown-item" href="{% url 'hall_of_fame:my_recognition' %}">
+                                    <i class="fas fa-trophy me-2 text-warning"></i>My Recognition
+                                </a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item text-danger" href="{% url 'accounts:logout' %}">
+                                    <i class="fas fa-sign-out-alt me-2"></i>Logout
+                                </a></li>
+                            </ul>
+                        </li>
+                    {% else %}
+                        <li class="nav-item me-2">
+                            <a class="nav-link" href="{% url 'accounts:login' %}">Login</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="btn btn-primary btn-sm" href="{% url 'accounts:register' %}">Register</a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar - Only visible to authenticated users -->
+            {% if user.is_authenticated %}
+            <div class="col-md-3 col-lg-2 d-md-block sidebar collapse show p-0">
+                <div class="position-sticky" style="top: 70px;">
+                    <div class="p-3">
+                        <!-- Main Navigation -->
+                        <ul class="nav flex-column">
+                            <li class="nav-item mb-1">
+                                <a class="nav-link {% if request.resolver_match.namespace == 'dashboard' %}active{% endif %}" 
+                                   href="{% url 'dashboard:home' %}">
+                                    <i class="fas fa-tachometer-alt"></i> Dashboard
+                                </a>
+                            </li>
+                            <li class="nav-item mb-1">
+                                <a class="nav-link {% if request.resolver_match.namespace == 'notes' %}active{% endif %}" 
+                                   href="{% url 'notes:list' %}">
+                                    <i class="fas fa-book"></i> Notes
+                                </a>
+                            </li>
+                            <li class="nav-item mb-1">
+                                <a class="nav-link {% if request.resolver_match.namespace == 'quizzes' %}active{% endif %}" 
+                                   href="{% url 'quizzes:home' %}">
+                                    <i class="fas fa-question-circle"></i> Quiz Generator
+                                </a>
+                            </li>
+                            <li class="nav-item mb-1">
+                                <a class="nav-link {% if request.resolver_match.namespace == 'dsa' %}active{% endif %}" 
+                                   href="{% url 'dsa:topics' %}">
+                                    <i class="fas fa-code"></i> DSA Learning
+                                </a>
+                            </li>
+                            <li class="nav-item mb-1">
+                                <a class="nav-link {% if request.resolver_match.namespace == 'videos' %}active{% endif %}" 
+                                   href="{% url 'videos:list' %}">
+                                    <i class="fas fa-video"></i> Learning Videos
+                                </a>
+                            </li>
+                            <li class="nav-item mb-1">
+                                <a class="nav-link {% if request.resolver_match.namespace == 'hall_of_fame' %}active{% endif %}" 
+                                   href="{% url 'hall_of_fame:index' %}">
+                                    <i class="fas fa-trophy"></i> Hall of Fame
+                                </a>
+                            </li>
+                        </ul>
+                        
+                        <!-- Quick Actions Section -->
+                        <div class="quick-actions-section mt-4">
+                            <h6 class="sidebar-heading d-flex align-items-center mb-3 text-muted">
+                                <i class="fas fa-bolt me-2"></i>
+                                <span>Quick Actions</span>
+                            </h6>
+                            <ul class="nav flex-column">
+                                <li class="nav-item mb-1">
+                                    <a class="nav-link" href="{% url 'notes:upload' %}">
+                                        <i class="fas fa-upload text-success"></i> Upload Notes
+                                    </a>
+                                </li>
+                                <li class="nav-item mb-1">
+                                    <a class="nav-link" href="{% url 'quizzes:generate' %}">
+                                        <i class="fas fa-plus-circle text-primary"></i> Create Quiz
+                                    </a>
+                                </li>
+                                <li class="nav-item mb-1">
+                                    <a class="nav-link" href="{% url 'videos:upload' %}">
+                                        <i class="fas fa-video text-danger"></i> Upload Video
+                                    </a>
+                                </li>
+                                <li class="nav-item mb-1">
+                                    <a class="nav-link" href="{% url 'dsa:submit_problem' %}">
+                                        <i class="fas fa-plus text-warning"></i> Submit Problem
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+                        
+                        <!-- Contribution Points Card -->
+                        <div class="card contribution-card mt-4">
+                            <div class="card-body">
+                                <h6 class="card-title text-white-50">
+                                    <i class="fas fa-star me-2"></i>Contribution Points
+                                </h6>
+                                <h2 class="text-white mb-2">{{ user.contribution_points|default:"0" }}</h2>
+                                <div class="d-flex align-items-center">
+                                    <span class="small text-white-50 me-2">Rank:</span>
+                                    {% if user.contribution_points >= 1000 %}
+                                        <span class="badge bg-warning text-dark">Gold</span>
+                                    {% elif user.contribution_points >= 500 %}
+                                        <span class="badge bg-secondary">Silver</span>
+                                    {% elif user.contribution_points >= 100 %}
+                                        <span class="badge" style="background-color: #cd7f32;">Bronze</span>
+                                    {% else %}
+                                        <span class="badge bg-info">New Member</span>
+                                    {% endif %}
+                                </div>
+                                <div class="progress mt-3" style="height: 5px;">
+                                    {% with points=user.contribution_points|default:0 %}
+                                        {% if points >= 1000 %}
+                                            <div class="progress-bar bg-warning" role="progressbar" style="width: 100%;"></div>
+                                        {% elif points >= 500 %}
+                                            <div class="progress-bar bg-warning" role="progressbar" style="width: 50%;"></div>
+                                        {% elif points >= 100 %}
+                                            <div class="progress-bar bg-warning" role="progressbar" style="width: 20%;"></div>
+                                        {% else %}
+                                            <div class="progress-bar bg-warning" role="progressbar" style="width: 0%;"></div>
+                                        {% endif %}
+                                    {% endwith %}
+                                </div>
+                                <small class="text-white-50 mt-2 d-block">
+                                    Next rank: 
+                                    {% if user.contribution_points < 100 %}
+                                        100 pts (Bronze)
+                                    {% elif user.contribution_points < 500 %}
+                                        500 pts (Silver)
+                                    {% elif user.contribution_points < 1000 %}
+                                        1000 pts (Gold)
+                                    {% else %}
+                                        Max rank achieved!
+                                    {% endif %}
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+            
+            <!-- Main Content -->
+            <main class="{% if user.is_authenticated %}col-md-9 col-lg-10 ms-sm-auto{% else %}col-12{% endif %} px-md-4 main-content">
+                <!-- Messages -->
+                {% if messages %}
+                <div class="messages-container">
+                    {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow-sm" role="alert">
+                        <div class="d-flex align-items-center">
+                            {% if message.tags == 'success' %}
+                                <i class="fas fa-check-circle me-2"></i>
+                            {% elif message.tags == 'error' %}
+                                <i class="fas fa-exclamation-circle me-2"></i>
+                            {% elif message.tags == 'warning' %}
+                                <i class="fas fa-exclamation-triangle me-2"></i>
+                            {% elif message.tags == 'info' %}
+                                <i class="fas fa-info-circle me-2"></i>
+                            {% endif %}
+                            <div>{{ message }}</div>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                
+                <!-- Page Content -->
+                {% block content %}
+                <!-- Default content if block not overridden -->
+                <div class="text-center py-5">
+                    <i class="fas fa-graduation-cap fa-3x text-muted mb-3"></i>
+                    <h2>Welcome to CampusIQ</h2>
+                    <p class="lead text-muted">Start learning with AI-powered tools and resources</p>
+                </div>
+                {% endblock %}
+            </main>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer mt-auto py-4 bg-dark text-white">
+        <div class="container">
+            <div class="row g-4">
+                <div class="col-md-4">
+                    <h5 class="mb-3">
+                        <i class="fas fa-graduation-cap me-2"></i>CampusIQ
+                    </h5>
+                    <p class="small text-white-50">AI-powered learning platform for students. Share, learn, and grow together.</p>
+                    <div class="d-flex gap-3 mt-3">
+                        <a href="#" class="text-white-50 hover-text-white"><i class="fab fa-facebook fa-lg"></i></a>
+                        <a href="#" class="text-white-50 hover-text-white"><i class="fab fa-twitter fa-lg"></i></a>
+                        <a href="#" class="text-white-50 hover-text-white"><i class="fab fa-linkedin fa-lg"></i></a>
+                        <a href="#" class="text-white-50 hover-text-white"><i class="fab fa-github fa-lg"></i></a>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <h5 class="mb-3">Quick Links</h5>
+                    <ul class="list-unstyled small">
+                        <li class="mb-2"><a href="#" class="text-white-50 text-decoration-none hover-text-white">About Us</a></li>
+                        <li class="mb-2"><a href="#" class="text-white-50 text-decoration-none hover-text-white">Privacy Policy</a></li>
+                        <li class="mb-2"><a href="#" class="text-white-50 text-decoration-none hover-text-white">Terms of Service</a></li>
+                        <li class="mb-2"><a href="#" class="text-white-50 text-decoration-none hover-text-white">Contact Support</a></li>
+                    </ul>
+                </div>
+                <div class="col-md-4">
+                    <h5 class="mb-3">Stay Updated</h5>
+                    <p class="small text-white-50">Subscribe to our newsletter for updates and new features.</p>
+                    <form class="mt-3" action="#" method="POST">
+                        {% csrf_token %}
+                        <div class="input-group">
+                            <input type="email" class="form-control form-control-sm" placeholder="Your email" required>
+                            <button class="btn btn-primary btn-sm" type="submit">Subscribe</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            <hr class="my-4 text-white-50">
+            <div class="row">
+                <div class="col-12 text-center">
+                    <p class="small text-white-50 mb-0">
+                        © {% now "Y" %} CampusIQ. All rights reserved. 
+                        <span class="mx-2">|</span> 
+                        Made with <i class="fas fa-heart text-danger"></i> for learners
+                    </p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <script src="{% static 'js/main.js' %}"></script>
+    
+    <script>
+        // Initialize tooltips and popovers
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize Select2 if elements exist
+            if (typeof $ !== 'undefined' && $.fn.select2) {
+                $('.select2').select2({
+                    theme: 'bootstrap-5'
+                });
+            }
+            
+            // Auto-hide alerts after 5 seconds
+            setTimeout(function() {
+                var alerts = document.querySelectorAll('.alert');
+                alerts.forEach(function(alert) {
+                    var bsAlert = new bootstrap.Alert(alert);
+                    bsAlert.close();
+                });
+            }, 5000);
+        });
+    </script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

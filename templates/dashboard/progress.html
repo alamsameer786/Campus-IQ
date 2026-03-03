@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Learning Progress - CampusIQ{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="fas fa-chart-line me-2"></i> Learning Progress</h4>
+                </div>
+                <div class="card-body">
+                    <!-- Overall Progress -->
+                    <div class="row mb-4">
+                        <div class="col-md-4">
+                            <div class="card text-center">
+                                <div class="card-body">
+                                    <h1 class="display-4 text-primary">{{ total_downloads }}</h1>
+                                    <p class="text-muted">Total Downloads</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card text-center">
+                                <div class="card-body">
+                                    <h1 class="display-4 text-success">{{ completed_topics|default:0 }}</h1>
+                                    <p class="text-muted">Topics Completed</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card text-center">
+                                <div class="card-body">
+                                    <h1 class="display-4 text-info">{{ problems_solved|default:0 }}</h1>
+                                    <p class="text-muted">Problems Solved</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Semester Progress -->
+                    <h5 class="mb-3">Semester-wise Progress</h5>
+                    <div class="row">
+                        {% for sem, data in semesters.items %}
+                        <div class="col-md-3 mb-3">
+                            <div class="card">
+                                <div class="card-body">
+                                    <h6 class="card-title">Semester {{ sem }}</h6>
+                                    <div class="progress mb-2" style="height: 10px;">
+                                        <div class="progress-bar bg-success" role="progressbar" 
+                                             style="width: {{ data.progress }}%">
+                                        </div>
+                                    </div>
+                                    <p class="card-text small mb-1">
+                                        <span class="text-muted">Notes Downloaded:</span>
+                                        <span class="fw-bold">{{ data.downloaded }}/{{ data.total_notes }}</span>
+                                    </p>
+                                    <small class="text-muted">{{ data.progress|floatformat:0 }}% Complete</small>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Subject Progress -->
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-book-open me-2"></i> Subject-wise Progress</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Subject</th>
+                                    <th>Downloads</th>
+                                    <th>Progress</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for subject, count in subjects.items %}
+                                <tr>
+                                    <td>{{ subject }}</td>
+                                    <td>{{ count }}</td>
+                                    <td>
+                                        <div class="progress" style="height: 8px;">
+                                            <div class="progress-bar bg-info" role="progressbar" 
+                                                 style="width: {% widthratio count 20 100 %}%">
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="3" class="text-center text-muted py-4">
+                                        <i class="fas fa-book fa-2x mb-3"></i>
+                                        <p>No downloads yet. Start exploring notes!</p>
+                                        <a href="{% url 'notes:list' %}" class="btn btn-primary">Browse Notes</a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recommendations -->
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-lightbulb me-2"></i> Recommendations</h5>
+                </div>
+                <div class="card-body">
+                    <div class="list-group list-group-flush">
+                        {% if recommended_notes %}
+                            {% for note in recommended_notes %}
+                            <a href="{% url 'notes:detail' note.id %}" class="list-group-item list-group-item-action">
+                                <div class="d-flex w-100 justify-content-between">
+                                    <h6 class="mb-1">{{ note.title|truncatechars:30 }}</h6>
+                                    <small class="text-muted">Sem {{ note.semester }}</small>
+                                </div>
+                                <small class="text-muted">{{ note.subject.name }}</small>
+                            </a>
+                            {% endfor %}
+                        {% else %}
+                            <div class="text-center py-4">
+                                <i class="fas fa-lightbulb fa-2x text-muted mb-3"></i>
+                                <p class="text-muted">Complete your profile to get personalized recommendations</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

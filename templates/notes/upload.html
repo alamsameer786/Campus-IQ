@@ -1,0 +1,166 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+{% load static %}
+
+{% block title %}Upload Notes - CampusIQ{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0"><i class="fas fa-upload me-2"></i>Upload New Notes</h4>
+            </div>
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data" id="upload-form">
+                    {% csrf_token %}
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            {{ form.title|as_crispy_field }}
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.subject|as_crispy_field }}
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        {{ form.description|as_crispy_field }}
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            {{ form.difficulty|as_crispy_field }}
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.tags|as_crispy_field }}
+                            <small class="text-muted">Separate tags with commas (e.g., algorithms, data-structures, programming)</small>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        {{ form.file|as_crispy_field }}
+                        <div id="file-preview" class="mt-2"></div>
+                        <div class="alert alert-info mt-2">
+                            <i class="fas fa-info-circle me-2"></i>
+                            <strong>File Requirements:</strong>
+                            <ul class="mb-0 mt-2">
+                                <li>Maximum file size: {{ max_size|filesizeformat }}</li>
+                                <li>Allowed formats: {{ allowed_types|join:", " }}</li>
+                                <li>Files will be processed by AI for summarization and key points extraction</li>
+                            </ul>
+                        </div>
+                    </div>
+                    
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <strong>Note:</strong> All uploads are subject to review by faculty. Please ensure your content follows academic integrity guidelines.
+                    </div>
+                    
+                    <div class="d-flex justify-content-between">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-upload me-2"></i>Upload Notes
+                        </button>
+                        <a href="{% url 'notes:list' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-times me-2"></i>Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Upload Guidelines -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-graduation-cap me-2"></i>Upload Guidelines</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="d-flex mb-3">
+                            <div class="bg-success rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 40px; height: 40px;">
+                                <i class="fas fa-check text-white"></i>
+                            </div>
+                            <div>
+                                <h6>Do Upload</h6>
+                                <ul class="text-muted small mb-0">
+                                    <li>Your own lecture notes</li>
+                                    <li>Summarized study material</li>
+                                    <li>Solved problem sets</li>
+                                    <li>Concept explanations</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="d-flex mb-3">
+                            <div class="bg-danger rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 40px; height: 40px;">
+                                <i class="fas fa-times text-white"></i>
+                            </div>
+                            <div>
+                                <h6>Don't Upload</h6>
+                                <ul class="text-muted small mb-0">
+                                    <li>Copyrighted material</li>
+                                    <li>Exam papers (if prohibited)</li>
+                                    <li>Plagiarized content</li>
+                                    <li>Inappropriate content</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // File preview
+    $('#id_file').change(function() {
+        const file = this.files[0];
+        if (file) {
+            const preview = $('#file-preview');
+            const fileSize = (file.size / (1024 * 1024)).toFixed(2);
+            const fileName = file.name;
+            const fileType = file.type || 'Unknown';
+            
+            preview.html(`
+                <div class="alert alert-info">
+                    <div class="d-flex align-items-center">
+                        <i class="fas fa-file-pdf fa-2x me-3 text-danger"></i>
+                        <div>
+                            <strong>${fileName}</strong><br>
+                            <small class="text-muted">
+                                Size: ${fileSize} MB | Type: ${fileType}
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            `);
+        }
+    });
+    
+    // Form validation
+    $('#upload-form').submit(function(e) {
+        const fileInput = $('#id_file')[0];
+        if (fileInput.files.length === 0) {
+            e.preventDefault();
+            alert('Please select a file to upload.');
+            return false;
+        }
+        
+        const maxSize = {{ max_size }}; // In bytes
+        if (fileInput.files[0].size > maxSize) {
+            e.preventDefault();
+            alert('File size exceeds the maximum limit of {{ max_size|filesizeformat }}.');
+            return false;
+        }
+        
+        return true;
+    });
+});
+</script>
+{% endblock %}
+{% endblock %}

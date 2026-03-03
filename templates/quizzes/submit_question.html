@@ -1,0 +1,579 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+{% load static %}
+
+{% block title %}Submit Question - CampusIQ{% endblock %}
+
+{% block extra_css %}
+<style>
+    .form-section {
+        background: #f8f9fa;
+        border-radius: 12px;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+    }
+    
+    .type-card {
+        cursor: pointer;
+        border: 2px solid #dee2e6;
+        border-radius: 12px;
+        padding: 1.5rem 1rem;
+        text-align: center;
+        transition: all 0.3s ease;
+    }
+    
+    .type-card:hover {
+        border-color: #0d6efd;
+        transform: translateY(-3px);
+        box-shadow: 0 5px 15px rgba(13,110,253,0.1);
+    }
+    
+    .type-card.selected {
+        border-color: #0d6efd;
+        background: #e7f1ff;
+    }
+    
+    .type-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1rem;
+        font-size: 1.5rem;
+    }
+    
+    .guideline-item {
+        display: flex;
+        align-items: start;
+        padding: 0.75rem;
+        border-bottom: 1px solid #e9ecef;
+    }
+    
+    .guideline-item:last-child {
+        border-bottom: none;
+    }
+    
+    .guideline-icon {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-right: 0.75rem;
+        flex-shrink: 0;
+    }
+    
+    .preview-card {
+        position: sticky;
+        top: 100px;
+    }
+    
+    .char-counter {
+        position: absolute;
+        bottom: 10px;
+        right: 10px;
+        font-size: 0.75rem;
+        color: #6c757d;
+    }
+    
+    .keyword-tag {
+        display: inline-block;
+        padding: 0.25rem 0.75rem;
+        background: #e7f1ff;
+        color: #0d6efd;
+        border-radius: 20px;
+        margin: 0.25rem;
+        font-size: 0.875rem;
+    }
+    
+    .keyword-tag .remove {
+        margin-left: 0.5rem;
+        cursor: pointer;
+        font-weight: bold;
+    }
+    
+    .keyword-tag .remove:hover {
+        color: #dc3545;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'quizzes:home' %}">Quiz Home</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'quizzes:question_bank' %}">Question Bank</a></li>
+                    <li class="breadcrumb-item active">Submit Question</li>
+                </ol>
+            </nav>
+            <h2 class="fw-bold">
+                <i class="fas fa-plus-circle text-primary me-2"></i>Submit New Question
+            </h2>
+            <p class="text-muted">Share your knowledge with the community. All submissions are reviewed by faculty.</p>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Main Form -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0 fw-bold">Question Details</h5>
+                </div>
+                <div class="card-body p-4">
+                    <form method="post" id="questionForm" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        
+                        <!-- Question Type Selection -->
+                        <div class="form-section">
+                            <h6 class="fw-bold mb-3">
+                                <i class="fas fa-question-circle text-primary me-2"></i>Question Type
+                            </h6>
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <div class="type-card" data-type="mcq" onclick="selectType('mcq')">
+                                        <div class="type-icon bg-primary bg-opacity-10 text-primary">
+                                            <i class="fas fa-list-ol"></i>
+                                        </div>
+                                        <h6 class="fw-bold mb-1">Multiple Choice</h6>
+                                        <small class="text-muted">4 options, 1 correct</small>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="type-card" data-type="tf" onclick="selectType('tf')">
+                                        <div class="type-icon bg-success bg-opacity-10 text-success">
+                                            <i class="fas fa-check"></i>
+                                        </div>
+                                        <h6 class="fw-bold mb-1">True/False</h6>
+                                        <small class="text-muted">True or false statement</small>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="type-card" data-type="short" onclick="selectType('short')">
+                                        <div class="type-icon bg-info bg-opacity-10 text-info">
+                                            <i class="fas fa-pen"></i>
+                                        </div>
+                                        <h6 class="fw-bold mb-1">Short Answer</h6>
+                                        <small class="text-muted">Brief explanation</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <input type="hidden" name="question_type" id="questionType" required>
+                        </div>
+
+                        <!-- Basic Information -->
+                        <div class="form-section">
+                            <h6 class="fw-bold mb-3">
+                                <i class="fas fa-info-circle text-primary me-2"></i>Basic Information
+                            </h6>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    {{ form.subject|as_crispy_field }}
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    {{ form.semester|as_crispy_field }}
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                {{ form.topic|as_crispy_field }}
+                                <small class="text-muted">Optional: Specify a specific topic (e.g., "Binary Search Trees")</small>
+                            </div>
+                            <div class="mb-3">
+                                {{ form.difficulty|as_crispy_field }}
+                            </div>
+                        </div>
+
+                        <!-- Question Text -->
+                        <div class="form-section position-relative">
+                            <h6 class="fw-bold mb-3">
+                                <i class="fas fa-pencil-alt text-primary me-2"></i>Question Text
+                            </h6>
+                            <div class="mb-3">
+                                {{ form.question_text|as_crispy_field }}
+                                <div class="char-counter">
+                                    <span id="questionChars">0</span>/500
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- MCQ Fields -->
+                        <div id="mcqFields" class="form-section" style="display: none;">
+                            <h6 class="fw-bold mb-3">
+                                <i class="fas fa-list text-primary me-2"></i>Options
+                            </h6>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold">Option A</label>
+                                    <input type="text" name="option_a" class="form-control" id="optionA">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold">Option B</label>
+                                    <input type="text" name="option_b" class="form-control" id="optionB">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold">Option C</label>
+                                    <input type="text" name="option_c" class="form-control" id="optionC">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold">Option D</label>
+                                    <input type="text" name="option_d" class="form-control" id="optionD">
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label fw-bold">Correct Answer</label>
+                                    <select name="correct_answer" class="form-select" id="correctAnswer">
+                                        <option value="">Select correct option</option>
+                                        <option value="A">A</option>
+                                        <option value="B">B</option>
+                                        <option value="C">C</option>
+                                        <option value="D">D</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- True/False Fields -->
+                        <div id="tfFields" class="form-section" style="display: none;">
+                            <h6 class="fw-bold mb-3">
+                                <i class="fas fa-check-circle text-primary me-2"></i>Answer
+                            </h6>
+                            <div class="mb-3">
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="radio" name="is_true" id="trueOption" value="true">
+                                    <label class="form-check-label" for="trueOption">True</label>
+                                </div>
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="radio" name="is_true" id="falseOption" value="false">
+                                    <label class="form-check-label" for="falseOption">False</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Short Answer Fields -->
+                        <div id="shortFields" class="form-section" style="display: none;">
+                            <h6 class="fw-bold mb-3">
+                                <i class="fas fa-pen-alt text-primary me-2"></i>Answer Details
+                            </h6>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Expected Answer</label>
+                                <textarea name="expected_answer" class="form-control" rows="3" id="expectedAnswer"></textarea>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Keywords</label>
+                                <div class="input-group">
+                                    <input type="text" class="form-control" id="keywordInput" placeholder="Enter keyword">
+                                    <button class="btn btn-outline-primary" type="button" onclick="addKeyword()">
+                                        <i class="fas fa-plus"></i> Add
+                                    </button>
+                                </div>
+                                <small class="text-muted">Keywords help with grading short answers</small>
+                                <div class="mt-2" id="keywordsContainer"></div>
+                                <input type="hidden" name="keywords" id="keywordsInput">
+                            </div>
+                        </div>
+
+                        <!-- Explanation -->
+                        <div class="form-section position-relative">
+                            <h6 class="fw-bold mb-3">
+                                <i class="fas fa-lightbulb text-primary me-2"></i>Explanation
+                            </h6>
+                            <div class="mb-3">
+                                {{ form.explanation|as_crispy_field }}
+                                <div class="char-counter">
+                                    <span id="explanationChars">0</span>/1000
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Additional Resources -->
+                        <div class="form-section">
+                            <h6 class="fw-bold mb-3">
+                                <i class="fas fa-paperclip text-primary me-2"></i>Additional Resources (Optional)
+                            </h6>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Reference Link</label>
+                                <input type="url" name="reference_link" class="form-control" placeholder="https://...">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Attachment</label>
+                                <input type="file" name="attachment" class="form-control" accept=".pdf,.jpg,.png">
+                                <small class="text-muted">PDF, Image (Max 5MB)</small>
+                            </div>
+                        </div>
+
+                        <!-- Guidelines -->
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle me-2"></i>
+                            <strong>Submission Guidelines:</strong>
+                            <ul class="mb-0 mt-2">
+                                <li>Questions must be academically accurate</li>
+                                <li>Provide clear and concise explanations</li>
+                                <li>All questions are reviewed by faculty before approval</li>
+                                <li>You'll earn contribution points for approved questions</li>
+                                <li>Inappropriate content will be rejected</li>
+                            </ul>
+                        </div>
+
+                        <!-- Submit Buttons -->
+                        <div class="d-flex justify-content-between">
+                            <button type="submit" class="btn btn-primary btn-lg px-5" id="submitBtn">
+                                <i class="fas fa-paper-plane me-2"></i>Submit Question
+                            </button>
+                            <a href="{% url 'quizzes:question_bank' %}" class="btn btn-outline-secondary btn-lg">
+                                <i class="fas fa-times me-2"></i>Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <!-- Preview Card -->
+            <div class="card border-0 shadow-sm preview-card mb-4">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0 fw-bold">
+                        <i class="fas fa-eye me-2 text-primary"></i>Preview
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div id="previewContent">
+                        <p class="text-muted text-center py-4">
+                            Fill out the form to see a preview of your question.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Contribution Points -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body text-center">
+                    <div class="bg-warning bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center p-3 mb-3">
+                        <i class="fas fa-star fa-2x text-warning"></i>
+                    </div>
+                    <h3 class="fw-bold mb-1">+50</h3>
+                    <p class="text-muted mb-0">Contribution Points</p>
+                    <small class="text-success">
+                        <i class="fas fa-check-circle me-1"></i>Earned upon approval
+                    </small>
+                </div>
+            </div>
+
+            <!-- Tips -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0 fw-bold">
+                        <i class="fas fa-lightbulb text-warning me-2"></i>Tips for Good Questions
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="guideline-item">
+                        <div class="guideline-icon bg-success bg-opacity-10 text-success">
+                            <i class="fas fa-check"></i>
+                        </div>
+                        <div>
+                            <strong>Be Clear</strong>
+                            <p class="small text-muted mb-0">Use precise language and avoid ambiguity</p>
+                        </div>
+                    </div>
+                    <div class="guideline-item">
+                        <div class="guideline-icon bg-success bg-opacity-10 text-success">
+                            <i class="fas fa-check"></i>
+                        </div>
+                        <div>
+                            <strong>One Correct Answer</strong>
+                            <p class="small text-muted mb-0">Ensure only one option is correct for MCQs</p>
+                        </div>
+                    </div>
+                    <div class="guideline-item">
+                        <div class="guideline-icon bg-success bg-opacity-10 text-success">
+                            <i class="fas fa-check"></i>
+                        </div>
+                        <div>
+                            <strong>Plausible Distractors</strong>
+                            <p class="small text-muted mb-0">Wrong options should be reasonable</p>
+                        </div>
+                    </div>
+                    <div class="guideline-item">
+                        <div class="guideline-icon bg-success bg-opacity-10 text-success">
+                            <i class="fas fa-check"></i>
+                        </div>
+                        <div>
+                            <strong>Explain Why</strong>
+                            <p class="small text-muted mb-0">Provide explanations that aid learning</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let keywords = [];
+
+function selectType(type) {
+    // Update UI
+    document.querySelectorAll('.type-card').forEach(card => {
+        card.classList.remove('selected');
+    });
+    event.currentTarget.classList.add('selected');
+    
+    // Update hidden input
+    document.getElementById('questionType').value = type;
+    
+    // Show relevant fields
+    document.getElementById('mcqFields').style.display = type === 'mcq' ? 'block' : 'none';
+    document.getElementById('tfFields').style.display = type === 'tf' ? 'block' : 'none';
+    document.getElementById('shortFields').style.display = type === 'short' ? 'block' : 'none';
+    
+    updatePreview();
+}
+
+function addKeyword() {
+    const input = document.getElementById('keywordInput');
+    const keyword = input.value.trim();
+    
+    if (keyword) {
+        keywords.push(keyword);
+        updateKeywordsDisplay();
+        input.value = '';
+    }
+}
+
+function removeKeyword(index) {
+    keywords.splice(index, 1);
+    updateKeywordsDisplay();
+}
+
+function updateKeywordsDisplay() {
+    const container = document.getElementById('keywordsContainer');
+    const input = document.getElementById('keywordsInput');
+    
+    container.innerHTML = '';
+    keywords.forEach((keyword, index) => {
+        const tag = document.createElement('span');
+        tag.className = 'keyword-tag';
+        tag.innerHTML = `${keyword} <span class="remove" onclick="removeKeyword(${index})">&times;</span>`;
+        container.appendChild(tag);
+    });
+    
+    input.value = JSON.stringify(keywords);
+}
+
+function updatePreview() {
+    const questionText = document.getElementById('id_question_text').value;
+    const preview = document.getElementById('previewContent');
+    
+    if (questionText) {
+        let html = `<div class="bg-light p-3 rounded"><p class="mb-2"><strong>Question:</strong> ${questionText}</p>`;
+        
+        const type = document.getElementById('questionType').value;
+        
+        if (type === 'mcq') {
+            html += '<div class="mt-2"><small class="text-muted d-block mb-1">Options:</small>';
+            ['A', 'B', 'C', 'D'].forEach(letter => {
+                const value = document.getElementById(`option${letter}`).value;
+                if (value) {
+                    html += `<div class="form-check"><input class="form-check-input" type="radio" disabled> <label>${letter}. ${value}</label></div>`;
+                }
+            });
+            html += '</div>';
+        } else if (type === 'tf') {
+            html += '<div class="mt-2"><span class="badge bg-info">True/False Question</span></div>';
+        } else if (type === 'short') {
+            html += '<div class="mt-2"><span class="badge bg-info">Short Answer Question</span></div>';
+        }
+        
+        html += '</div>';
+        preview.innerHTML = html;
+    }
+}
+
+// Character counters
+document.getElementById('id_question_text').addEventListener('input', function() {
+    document.getElementById('questionChars').textContent = this.value.length;
+    updatePreview();
+});
+
+document.getElementById('id_explanation').addEventListener('input', function() {
+    document.getElementById('explanationChars').textContent = this.value.length;
+});
+
+// Form validation
+document.getElementById('questionForm').addEventListener('submit', function(e) {
+    const type = document.getElementById('questionType').value;
+    
+    if (!type) {
+        e.preventDefault();
+        alert('Please select a question type');
+        return false;
+    }
+    
+    if (type === 'mcq') {
+        const options = ['A', 'B', 'C', 'D'].map(l => document.getElementById(`option${l}`).value);
+        const correct = document.getElementById('correctAnswer').value;
+        
+        if (!options[0] || !options[1]) {
+            e.preventDefault();
+            alert('Please provide at least options A and B');
+            return false;
+        }
+        
+        if (!correct) {
+            e.preventDefault();
+            alert('Please select the correct answer');
+            return false;
+        }
+    }
+    
+    if (type === 'tf' && !document.querySelector('input[name="is_true"]:checked')) {
+        e.preventDefault();
+        alert('Please select True or False');
+        return false;
+    }
+    
+    return true;
+});
+
+// Auto-save draft
+let draftTimeout;
+document.getElementById('questionForm').addEventListener('input', function() {
+    clearTimeout(draftTimeout);
+    draftTimeout = setTimeout(function() {
+        // Save to localStorage
+        const formData = new FormData(document.getElementById('questionForm'));
+        const data = {};
+        formData.forEach((value, key) => data[key] = value);
+        localStorage.setItem('questionDraft', JSON.stringify(data));
+        console.log('Draft saved');
+    }, 2000);
+});
+
+// Load draft on page load
+window.addEventListener('load', function() {
+    const draft = localStorage.getItem('questionDraft');
+    if (draft) {
+        if (confirm('You have an unsaved draft. Would you like to restore it?')) {
+            const data = JSON.parse(draft);
+            // Populate form fields
+            for (let key in data) {
+                const field = document.querySelector(`[name="${key}"]`);
+                if (field) field.value = data[key];
+            }
+        } else {
+            localStorage.removeItem('questionDraft');
+        }
+    }
+});
+</script>
+{% endblock %}

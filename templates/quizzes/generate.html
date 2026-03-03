@@ -1,0 +1,648 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+{% load static %}
+
+{% block title %}Generate Quiz - CampusIQ{% endblock %}
+
+{% block extra_css %}
+<style>
+    .form-section {
+        background: #f8f9fa;
+        border-radius: 15px;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+    }
+    
+    .subject-suggestion {
+        cursor: pointer;
+        transition: all 0.3s ease;
+        border: 1px solid transparent;
+    }
+    
+    .subject-suggestion:hover {
+        background-color: #e7f1ff;
+        border-color: #0d6efd;
+        transform: translateX(5px);
+    }
+    
+    .subject-suggestion.active {
+        background-color: #0d6efd;
+        color: white;
+        border-color: #0d6efd;
+    }
+    
+    .feature-card {
+        border: 1px solid #dee2e6;
+        border-radius: 12px;
+        padding: 1rem;
+        transition: all 0.3s ease;
+    }
+    
+    .feature-card:hover {
+        border-color: #0d6efd;
+        box-shadow: 0 5px 15px rgba(13,110,253,0.1);
+    }
+    
+    .difficulty-badge {
+        display: inline-block;
+        padding: 0.35rem 0.65rem;
+        border-radius: 20px;
+        font-weight: 500;
+    }
+    
+    .difficulty-badge.easy {
+        background-color: #d4edda;
+        color: #155724;
+    }
+    
+    .difficulty-badge.medium {
+        background-color: #fff3cd;
+        color: #856404;
+    }
+    
+    .difficulty-badge.hard {
+        background-color: #f8d7da;
+        color: #721c24;
+    }
+    
+    .loading-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(255,255,255,0.8);
+        display: none;
+        justify-content: center;
+        align-items: center;
+        z-index: 9999;
+    }
+    
+    .loading-overlay.show {
+        display: flex;
+    }
+    
+    .spinner-container {
+        background: white;
+        padding: 2rem;
+        border-radius: 15px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        text-align: center;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner-container">
+            <div class="spinner-border text-primary mb-3" style="width: 3rem; height: 3rem;" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <h5 class="mb-2">Generating Your Quiz</h5>
+            <p class="text-muted mb-0">Please wait while we prepare your questions...</p>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'quizzes:home' %}">Quiz Home</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Generate Quiz</li>
+                </ol>
+            </nav>
+            <h2 class="fw-bold">
+                <i class="fas fa-cogs text-primary me-2"></i>Generate New Quiz
+            </h2>
+            <p class="text-muted">Customize your quiz parameters below</p>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Main Form -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <ul class="nav nav-tabs card-header-tabs" id="quizTypeTab" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="standard-tab" data-bs-toggle="tab" 
+                                    data-bs-target="#standard" type="button" role="tab">
+                                <i class="fas fa-sliders-h me-2"></i>Standard Quiz
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="ai-tab" data-bs-toggle="tab" 
+                                    data-bs-target="#ai" type="button" role="tab">
+                                <i class="fas fa-robot me-2"></i>AI-Powered
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+                <div class="card-body p-4">
+                    <div class="tab-content" id="quizTypeTabContent">
+                        <!-- Standard Quiz Tab -->
+                        <div class="tab-pane fade show active" id="standard" role="tabpanel">
+                            <form method="post" id="quiz-generator-form" action="{% url 'quizzes:generate' %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="quiz_type" value="standard">
+                                
+                                <!-- Basic Settings -->
+                                <div class="form-section">
+                                    <h5 class="mb-3">
+                                        <i class="fas fa-cog text-primary me-2"></i>Basic Settings
+                                    </h5>
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            {{ form.semester|as_crispy_field }}
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label fw-bold">Difficulty Level</label>
+                                            {{ form.difficulty }}
+                                            <div class="mt-2">
+                                                <span class="difficulty-badge easy me-2">Easy</span>
+                                                <span class="difficulty-badge medium me-2">Medium</span>
+                                                <span class="difficulty-badge hard">Hard</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Subject & Topic -->
+                                <div class="form-section">
+                                    <h5 class="mb-3">
+                                        <i class="fas fa-book text-primary me-2"></i>Subject & Topic
+                                    </h5>
+                                    <div class="mb-3">
+                                        {{ form.subject|as_crispy_field }}
+                                        <small class="text-muted">
+                                            <i class="fas fa-info-circle me-1"></i>
+                                            Start typing to see suggestions from our question bank
+                                        </small>
+                                    </div>
+                                    <div class="mb-3">
+                                        {{ form.topic|as_crispy_field }}
+                                        <small class="text-muted">
+                                            <i class="fas fa-lightbulb me-1"></i>
+                                            Optional: Specify a specific topic within the subject
+                                        </small>
+                                    </div>
+                                </div>
+
+                                <!-- Quiz Configuration -->
+                                <div class="form-section">
+                                    <h5 class="mb-3">
+                                        <i class="fas fa-sliders-h text-primary me-2"></i>Quiz Configuration
+                                    </h5>
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            {{ form.question_count|as_crispy_field }}
+                                            <div class="mt-2">
+                                                <input type="range" class="form-range" min="5" max="50" 
+                                                       step="5" id="questionCountSlider" value="10">
+                                                <div class="d-flex justify-content-between">
+                                                    <small>5</small>
+                                                    <small>50</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            {{ form.time_limit|as_crispy_field }}
+                                            <small class="text-muted d-block mt-1">
+                                                <i class="fas fa-clock me-1"></i>
+                                                Enter 0 for no time limit
+                                            </small>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Additional Options -->
+                                <div class="form-section">
+                                    <h5 class="mb-3">
+                                        <i class="fas fa-plus-circle text-primary me-2"></i>Additional Options
+                                    </h5>
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="form-check mb-2">
+                                                <input class="form-check-input" type="checkbox" name="include_explanations" 
+                                                       id="includeExplanations" checked>
+                                                <label class="form-check-label" for="includeExplanations">
+                                                    Include answer explanations
+                                                </label>
+                                            </div>
+                                            <div class="form-check mb-2">
+                                                <input class="form-check-input" type="checkbox" name="randomize_questions" 
+                                                       id="randomizeQuestions" checked>
+                                                <label class="form-check-label" for="randomizeQuestions">
+                                                    Randomize questions
+                                                </label>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="form-check mb-2">
+                                                <input class="form-check-input" type="checkbox" name="show_feedback" 
+                                                       id="showFeedback" checked>
+                                                <label class="form-check-label" for="showFeedback">
+                                                    Show instant feedback
+                                                </label>
+                                            </div>
+                                            <div class="form-check mb-2">
+                                                <input class="form-check-input" type="checkbox" name="allow_retake" 
+                                                       id="allowRetake">
+                                                <label class="form-check-label" for="allowRetake">
+                                                    Allow quiz retake
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Summary -->
+                                <div class="alert alert-info bg-light border-0">
+                                    <div class="d-flex align-items-center">
+                                        <i class="fas fa-info-circle fa-2x me-3"></i>
+                                        <div>
+                                            <strong>Quiz Summary:</strong>
+                                            <ul class="mb-0 mt-2">
+                                                <li id="summarySubject">Subject: Not selected</li>
+                                                <li id="summaryDifficulty">Difficulty: Easy</li>
+                                                <li id="summaryQuestions">Questions: 10</li>
+                                                <li id="summaryTime">Time Limit: 10 minutes</li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="d-flex justify-content-between">
+                                    <button type="submit" class="btn btn-primary btn-lg px-5" id="submitBtn">
+                                        <i class="fas fa-play me-2"></i>Generate & Start Quiz
+                                    </button>
+                                    <a href="{% url 'quizzes:home' %}" class="btn btn-outline-secondary btn-lg">
+                                        <i class="fas fa-times me-2"></i>Cancel
+                                    </a>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- AI Quiz Tab -->
+                        <div class="tab-pane fade" id="ai" role="tabpanel">
+                            <form method="post" action="{% url 'quizzes:generate_from_notes' %}" 
+                                  enctype="multipart/form-data" id="ai-quiz-form">
+                                {% csrf_token %}
+                                
+                                <div class="text-center mb-4">
+                                    <div class="bg-primary bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center p-4 mb-3">
+                                        <i class="fas fa-robot fa-3x text-primary"></i>
+                                    </div>
+                                    <h4>AI-Powered Quiz Generation</h4>
+                                    <p class="text-muted">Upload your notes and let AI create personalized questions</p>
+                                </div>
+
+                                <div class="form-section">
+                                    <div class="mb-4">
+                                        <label class="form-label fw-bold">Upload Notes</label>
+                                        <div class="drop-zone border-2 border-dashed rounded-4 p-5 text-center" 
+                                             id="dropZone" style="cursor: pointer;">
+                                            <i class="fas fa-cloud-upload-alt fa-3x text-primary mb-3"></i>
+                                            <h6 class="mb-2">Drag & drop your notes here</h6>
+                                            <p class="text-muted small mb-3">or click to browse</p>
+                                            <button type="button" class="btn btn-outline-primary btn-sm">
+                                                <i class="fas fa-folder-open me-2"></i>Select File
+                                            </button>
+                                            <input type="file" name="notes_file" id="fileInput" 
+                                                   class="d-none" accept=".pdf,.doc,.docx,.txt">
+                                            <p class="text-muted small mt-3 mb-0">
+                                                Supported formats: PDF, DOC, DOCX, TXT (Max 10MB)
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <div class="mb-4">
+                                        <label class="form-label fw-bold">Number of Questions</label>
+                                        <select class="form-select" name="question_count">
+                                            <option value="5">5 Questions</option>
+                                            <option value="10" selected>10 Questions</option>
+                                            <option value="15">15 Questions</option>
+                                            <option value="20">20 Questions</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="mb-4">
+                                        <label class="form-label fw-bold">Question Types</label>
+                                        <div class="row">
+                                            <div class="col-md-4">
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" name="include_mcq" 
+                                                           id="includeMcq" checked>
+                                                    <label class="form-check-label" for="includeMcq">
+                                                        Multiple Choice
+                                                    </label>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" name="include_tf" 
+                                                           id="includeTf" checked>
+                                                    <label class="form-check-label" for="includeTf">
+                                                        True/False
+                                                    </label>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" name="include_short" 
+                                                           id="includeShort" checked>
+                                                    <label class="form-check-label" for="includeShort">
+                                                        Short Answer
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="alert alert-warning">
+                                        <i class="fas fa-exclamation-triangle me-2"></i>
+                                        <strong>Note:</strong> AI-generated questions are reviewed for quality. 
+                                        You'll receive the quiz within a few minutes.
+                                    </div>
+
+                                    <button type="submit" class="btn btn-success btn-lg w-100">
+                                        <i class="fas fa-magic me-2"></i>Generate AI Quiz
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <!-- Available Subjects -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0">
+                        <i class="fas fa-book me-2 text-primary"></i>Available Subjects
+                    </h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="list-group list-group-flush">
+                        {% for subject in subjects %}
+                        <button type="button" class="list-group-item list-group-item-action subject-suggestion" 
+                                data-subject="{{ subject }}">
+                            <i class="fas fa-chevron-right me-2 text-muted"></i>
+                            {{ subject }}
+                        </button>
+                        {% empty %}
+                        <div class="list-group-item text-muted text-center py-4">
+                            <i class="fas fa-book-open fa-2x mb-2"></i>
+                            <p class="mb-0">No subjects available</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quiz Tips -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0">
+                        <i class="fas fa-lightbulb me-2 text-warning"></i>Pro Tips
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="feature-card mb-3">
+                        <div class="d-flex">
+                            <div class="feature-icon bg-success bg-opacity-10 text-success me-3">
+                                <i class="fas fa-check"></i>
+                            </div>
+                            <div>
+                                <h6 class="fw-bold mb-1">Start Easy</h6>
+                                <p class="small text-muted mb-0">Begin with easy difficulty to build confidence</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="feature-card mb-3">
+                        <div class="d-flex">
+                            <div class="feature-icon bg-primary bg-opacity-10 text-primary me-3">
+                                <i class="fas fa-bullseye"></i>
+                            </div>
+                            <div>
+                                <h6 class="fw-bold mb-1">Focus on Topics</h6>
+                                <p class="small text-muted mb-0">Use specific topics for targeted practice</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="feature-card mb-3">
+                        <div class="d-flex">
+                            <div class="feature-icon bg-warning bg-opacity-10 text-warning me-3">
+                                <i class="fas fa-clock"></i>
+                            </div>
+                            <div>
+                                <h6 class="fw-bold mb-1">Time Yourself</h6>
+                                <p class="small text-muted mb-0">Set time limits to simulate exam conditions</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="feature-card">
+                        <div class="d-flex">
+                            <div class="feature-icon bg-info bg-opacity-10 text-info me-3">
+                                <i class="fas fa-chart-line"></i>
+                            </div>
+                            <div>
+                                <h6 class="fw-bold mb-1">Review Mistakes</h6>
+                                <p class="small text-muted mb-0">Learn from explanations for wrong answers</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Subjects -->
+            {% if recent_subjects %}
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0">
+                        <i class="fas fa-history me-2 text-info"></i>Recently Used
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex flex-wrap gap-2">
+                        {% for subject in recent_subjects %}
+                        <span class="badge bg-light text-dark p-2 subject-suggestion" 
+                              data-subject="{{ subject }}" style="cursor: pointer;">
+                            {{ subject }}
+                        </span>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Form Elements
+    const form = $('#quiz-generator-form');
+    const subjectInput = $('#id_subject');
+    const difficultySelect = $('#id_difficulty');
+    const questionCount = $('#id_question_count');
+    const timeLimit = $('#id_time_limit');
+    const questionSlider = $('#questionCountSlider');
+    
+    // Summary elements
+    const summarySubject = $('#summarySubject');
+    const summaryDifficulty = $('#summaryDifficulty');
+    const summaryQuestions = $('#summaryQuestions');
+    const summaryTime = $('#summaryTime');
+    
+    // Initialize
+    updateSummary();
+    
+    // Subject suggestions
+    $('.subject-suggestion').click(function() {
+        const subject = $(this).data('subject');
+        subjectInput.val(subject);
+        $('.subject-suggestion').removeClass('active');
+        $(this).addClass('active');
+        updateSummary();
+    });
+    
+    // Update summary on changes
+    subjectInput.on('input', updateSummary);
+    difficultySelect.on('change', updateSummary);
+    questionCount.on('input', updateSummary);
+    timeLimit.on('input', updateSummary);
+    
+    // Question count slider
+    questionSlider.on('input', function() {
+        questionCount.val($(this).val());
+        updateSummary();
+    });
+    
+    questionCount.on('input', function() {
+        questionSlider.val($(this).val());
+    });
+    
+    function updateSummary() {
+        // Subject
+        const subject = subjectInput.val().trim();
+        summarySubject.text(subject ? `Subject: ${subject}` : 'Subject: Not selected');
+        
+        // Difficulty
+        const difficulty = difficultySelect.val();
+        const difficultyText = difficultySelect.find('option:selected').text();
+        summaryDifficulty.text(`Difficulty: ${difficultyText}`);
+        
+        // Questions
+        const questions = questionCount.val() || 10;
+        summaryQuestions.text(`Questions: ${questions}`);
+        
+        // Time
+        const time = timeLimit.val() || 10;
+        summaryTime.text(time > 0 ? `Time Limit: ${time} minutes` : 'Time Limit: No limit');
+    }
+    
+    // Form validation
+    form.submit(function(e) {
+        const subject = subjectInput.val().trim();
+        
+        if (!subject) {
+            e.preventDefault();
+            alert('Please enter a subject for the quiz.');
+            return false;
+        }
+        
+        const questionCountValue = parseInt(questionCount.val());
+        if (isNaN(questionCountValue) || questionCountValue < 1 || questionCountValue > 50) {
+            e.preventDefault();
+            alert('Please enter a valid number of questions (1-50).');
+            return false;
+        }
+        
+        // Show loading overlay
+        $('#loadingOverlay').addClass('show');
+        
+        // Disable submit button
+        $('#submitBtn').prop('disabled', true);
+        
+        return true;
+    });
+    
+    // Drag & Drop for AI quiz
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+    
+    if (dropZone && fileInput) {
+        dropZone.addEventListener('click', () => fileInput.click());
+        
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.style.backgroundColor = '#e7f1ff';
+            dropZone.style.borderColor = '#0d6efd';
+        });
+        
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.style.backgroundColor = '';
+            dropZone.style.borderColor = '';
+        });
+        
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.style.backgroundColor = '';
+            dropZone.style.borderColor = '';
+            
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                fileInput.files = files;
+                const fileName = files[0].name;
+                dropZone.innerHTML = `
+                    <i class="fas fa-check-circle text-success fa-3x mb-3"></i>
+                    <h6 class="mb-2">File selected:</h6>
+                    <p class="text-success mb-0">${fileName}</p>
+                `;
+            }
+        });
+        
+        fileInput.addEventListener('change', function() {
+            if (this.files.length > 0) {
+                const fileName = this.files[0].name;
+                dropZone.innerHTML = `
+                    <i class="fas fa-check-circle text-success fa-3x mb-3"></i>
+                    <h6 class="mb-2">File selected:</h6>
+                    <p class="text-success mb-0">${fileName}</p>
+                `;
+            }
+        });
+    }
+    
+    // AI Quiz form validation
+    $('#ai-quiz-form').submit(function(e) {
+        if (!fileInput || !fileInput.files.length) {
+            e.preventDefault();
+            alert('Please select a file to upload.');
+            return false;
+        }
+        
+        const file = fileInput.files[0];
+        if (file.size > 10 * 1024 * 1024) { // 10MB
+            e.preventDefault();
+            alert('File size must be less than 10MB.');
+            return false;
+        }
+        
+        $('#loadingOverlay').addClass('show');
+    });
+});
+</script>
+{% endblock %}

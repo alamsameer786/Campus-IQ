@@ -1,0 +1,677 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Question Bank - CampusIQ{% endblock %}
+
+{% block extra_css %}
+<style>
+    .question-card {
+        transition: all 0.3s ease;
+        border: none;
+        border-radius: 12px;
+        overflow: hidden;
+    }
+    .question-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 25px rgba(0,0,0,0.1) !important;
+    }
+    .difficulty-badge {
+        padding: 0.35rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 500;
+    }
+    .difficulty-easy {
+        background: #d4edda;
+        color: #155724;
+    }
+    .difficulty-medium {
+        background: #fff3cd;
+        color: #856404;
+    }
+    .difficulty-hard {
+        background: #f8d7da;
+        color: #721c24;
+    }
+    .type-badge {
+        padding: 0.35rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 500;
+    }
+    .type-mcq {
+        background: #cce5ff;
+        color: #004085;
+    }
+    .type-tf {
+        background: #d1ecf1;
+        color: #0c5460;
+    }
+    .type-short {
+        background: #e2d5f1;
+        color: #4a2b7a;
+    }
+    .filter-section {
+        background: white;
+        border-radius: 12px;
+        padding: 1.25rem;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    .stats-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 12px;
+        padding: 1.25rem;
+    }
+    .option-correct {
+        border-left: 4px solid #28a745;
+        background: #f0fff4;
+    }
+    .question-preview {
+        max-height: 80px;
+        overflow: hidden;
+        position: relative;
+    }
+    .question-preview::after {
+        content: '';
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 30px;
+        background: linear-gradient(transparent, white);
+    }
+    .filter-tag {
+        background: #e9ecef;
+        padding: 0.25rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.875rem;
+        display: inline-flex;
+        align-items: center;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+    .filter-tag:hover {
+        background: #dee2e6;
+    }
+    .filter-tag.active {
+        background: #0d6efd;
+        color: white;
+    }
+    .filter-tag .close {
+        margin-left: 0.5rem;
+        font-size: 1rem;
+        line-height: 1;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-4 gap-3">
+        <div>
+            <h2 class="fw-bold mb-1">
+                <i class="fas fa-database text-primary me-2"></i>Question Bank
+            </h2>
+            <p class="text-muted mb-0">Browse, search, and contribute questions to the community</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'quizzes:submit_question' %}" class="btn btn-primary">
+                <i class="fas fa-plus-circle me-2"></i>Submit Question
+            </a>
+            {% if user.is_faculty or user.is_admin_role %}
+            <a href="{% url 'quizzes:review_questions' %}" class="btn btn-warning">
+                <i class="fas fa-check-circle me-2"></i>Review ({{ pending_count|default:"0" }})
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Statistics -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="d-flex align-items-center">
+                    <div class="bg-white bg-opacity-25 rounded-circle p-3 me-3">
+                        <i class="fas fa-question-circle fa-2x"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-white mb-0">{{ total_questions|default:"0" }}</h3>
+                        <span class="text-white-50">Total Questions</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-white bg-opacity-25 rounded-circle p-3 me-3">
+                            <i class="fas fa-check-circle fa-2x"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-white mb-0">{{ approved_count|default:"0" }}</h3>
+                            <span class="text-white-50">Approved</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-white bg-opacity-25 rounded-circle p-3 me-3">
+                            <i class="fas fa-clock fa-2x"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-white mb-0">{{ pending_count|default:"0" }}</h3>
+                            <span class="text-white-50">Pending</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-white bg-opacity-25 rounded-circle p-3 me-3">
+                            <i class="fas fa-users fa-2x"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-white mb-0">{{ contributor_count|default:"0" }}</h3>
+                            <span class="text-white-50">Contributors</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Advanced Filters -->
+    <div class="filter-section mb-4">
+        <form method="get" id="filterForm">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label fw-bold small">Semester</label>
+                    <select name="semester" class="form-select" onchange="this.form.submit()">
+                        <option value="">All Semesters</option>
+                        {% for i in "12345678"|make_list %}
+                        <option value="{{ i }}" {% if filters.semester == i %}selected{% endif %}>
+                            Semester {{ i }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-bold small">Difficulty</label>
+                    <select name="difficulty" class="form-select" onchange="this.form.submit()">
+                        <option value="">All Levels</option>
+                        {% for value, name in difficulties %}
+                        <option value="{{ value }}" {% if filters.difficulty == value %}selected{% endif %}>
+                            {{ name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-bold small">Question Type</label>
+                    <select name="type" class="form-select" onchange="this.form.submit()">
+                        <option value="">All Types</option>
+                        {% for value, name in question_types %}
+                        <option value="{{ value }}" {% if filters.type == value %}selected{% endif %}>
+                            {{ name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-bold small">Status</label>
+                    <select name="status" class="form-select" onchange="this.form.submit()">
+                        <option value="">All</option>
+                        <option value="approved" {% if filters.status == 'approved' %}selected{% endif %}>Approved</option>
+                        <option value="pending" {% if filters.status == 'pending' %}selected{% endif %}>Pending</option>
+                    </select>
+                </div>
+                <div class="col-12">
+                    <div class="row g-2">
+                        <div class="col-md-8">
+                            <label class="form-label fw-bold small">Subject / Topic</label>
+                            <input type="text" name="subject" class="form-control" 
+                                   placeholder="Search by subject or topic..." 
+                                   value="{{ filters.subject|default:'' }}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small">Search</label>
+                            <input type="text" name="search" class="form-control" 
+                                   placeholder="Search questions..." 
+                                   value="{{ filters.search|default:'' }}">
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-search me-2"></i>Search Questions
+                        </button>
+                        <a href="{% url 'quizzes:question_bank' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-times me-2"></i>Clear Filters
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </form>
+
+        <!-- Active Filters -->
+        {% if filters.semester or filters.difficulty or filters.type or filters.status or filters.subject or filters.search %}
+        <div class="mt-3 d-flex flex-wrap gap-2">
+            <span class="text-muted me-2">Active filters:</span>
+            {% if filters.semester %}
+            <span class="filter-tag">
+                Semester {{ filters.semester }}
+                <a href="?{% for key, value in filters.items %}{% if key != 'semester' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" 
+                   class="close text-decoration-none ms-2">&times;</a>
+            </span>
+            {% endif %}
+            {% if filters.difficulty %}
+            <span class="filter-tag">
+                {{ filters.difficulty|title }}
+                <a href="?{% for key, value in filters.items %}{% if key != 'difficulty' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" 
+                   class="close text-decoration-none ms-2">&times;</a>
+            </span>
+            {% endif %}
+            <!-- Add more filter tags as needed -->
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Questions Grid -->
+    {% if questions %}
+    <div class="row g-4">
+        {% for question in questions %}
+        <div class="col-md-6">
+            <div class="card question-card shadow-sm h-100">
+                <div class="card-body">
+                    <!-- Header -->
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div class="d-flex gap-2">
+                            <span class="type-badge type-{{ question.question_type }}">
+                                <i class="fas 
+                                    {% if question.question_type == 'mcq' %}fa-list
+                                    {% elif question.question_type == 'tf' %}fa-check
+                                    {% else %}fa-pen{% endif %} me-1">
+                                </i>
+                                {{ question.get_question_type_display }}
+                            </span>
+                            <span class="difficulty-badge difficulty-{{ question.difficulty }}">
+                                {{ question.get_difficulty_display }}
+                            </span>
+                        </div>
+                        <div>
+                            <span class="badge {% if question.is_approved %}bg-success{% else %}bg-warning{% endif %}">
+                                {{ question.is_approved|yesno:"Approved,Pending Review" }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Question Text -->
+                    <div class="mb-3">
+                        <p class="fw-medium">{{ question.question_text|truncatechars:150 }}</p>
+                    </div>
+
+                    <!-- MCQ Options Preview -->
+                    {% if question.question_type == 'mcq' %}
+                    <div class="mb-3">
+                        <small class="text-muted d-block mb-2">Options:</small>
+                        <div class="row g-2">
+                            {% if question.option_a %}
+                            <div class="col-6">
+                                <div class="border rounded p-2 small {% if question.correct_answer == 'A' %}option-correct{% endif %}">
+                                    <span class="fw-bold">A.</span> {{ question.option_a|truncatechars:30 }}
+                                </div>
+                            </div>
+                            {% endif %}
+                            {% if question.option_b %}
+                            <div class="col-6">
+                                <div class="border rounded p-2 small {% if question.correct_answer == 'B' %}option-correct{% endif %}">
+                                    <span class="fw-bold">B.</span> {{ question.option_b|truncatechars:30 }}
+                                </div>
+                            </div>
+                            {% endif %}
+                            {% if question.option_c %}
+                            <div class="col-6">
+                                <div class="border rounded p-2 small {% if question.correct_answer == 'C' %}option-correct{% endif %}">
+                                    <span class="fw-bold">C.</span> {{ question.option_c|truncatechars:30 }}
+                                </div>
+                            </div>
+                            {% endif %}
+                            {% if question.option_d %}
+                            <div class="col-6">
+                                <div class="border rounded p-2 small {% if question.correct_answer == 'D' %}option-correct{% endif %}">
+                                    <span class="fw-bold">D.</span> {{ question.option_d|truncatechars:30 }}
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Metadata -->
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <small class="text-muted d-block">
+                                <i class="fas fa-book me-1"></i> {{ question.subject }}
+                                {% if question.topic %}
+                                <span class="ms-2"><i class="fas fa-tag me-1"></i> {{ question.topic }}</span>
+                                {% endif %}
+                            </small>
+                            <small class="text-muted">
+                                <i class="fas fa-user me-1"></i> {{ question.created_by.get_full_name|default:question.created_by.username }}
+                            </small>
+                        </div>
+                        <small class="text-muted">
+                            <i class="far fa-clock me-1"></i> {{ question.created_at|date:"M d, Y" }}
+                        </small>
+                    </div>
+
+                    <!-- Stats & Actions -->
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="d-flex gap-3">
+                            <span class="small text-muted" title="Times used">
+                                <i class="fas fa-chart-line me-1"></i> {{ question.usage_count|default:"0" }}
+                            </span>
+                            <span class="small text-muted" title="Times saved">
+                                <i class="far fa-bookmark me-1"></i> {{ question.save_count|default:"0" }}
+                            </span>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-primary" 
+                                data-bs-toggle="modal" data-bs-target="#questionModal{{ question.id }}">
+                            <i class="fas fa-eye me-1"></i>View Details
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Question Details Modal -->
+        <div class="modal fade" id="questionModal{{ question.id }}" tabindex="-1">
+            <div class="modal-dialog modal-lg modal-dialog-scrollable">
+                <div class="modal-content">
+                    <div class="modal-header border-0">
+                        <h5 class="modal-title fw-bold">
+                            <i class="fas fa-question-circle text-primary me-2"></i>
+                            Question Details
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <!-- Question -->
+                        <div class="mb-4">
+                            <h6 class="fw-bold mb-2">Question</h6>
+                            <div class="bg-light rounded p-3">
+                                {{ question.question_text|linebreaks }}
+                            </div>
+                        </div>
+
+                        <!-- Answer Section -->
+                        {% if question.question_type == 'mcq' %}
+                        <div class="mb-4">
+                            <h6 class="fw-bold mb-2">Options</h6>
+                            <div class="row g-3">
+                                {% if question.option_a %}
+                                <div class="col-md-6">
+                                    <div class="border rounded p-3 {% if question.correct_answer == 'A' %}bg-success bg-opacity-10 border-success{% endif %}">
+                                        <div class="d-flex justify-content-between">
+                                            <span><span class="fw-bold">A.</span> {{ question.option_a }}</span>
+                                            {% if question.correct_answer == 'A' %}
+                                            <span class="badge bg-success"><i class="fas fa-check"></i> Correct</span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endif %}
+                                {% if question.option_b %}
+                                <div class="col-md-6">
+                                    <div class="border rounded p-3 {% if question.correct_answer == 'B' %}bg-success bg-opacity-10 border-success{% endif %}">
+                                        <div class="d-flex justify-content-between">
+                                            <span><span class="fw-bold">B.</span> {{ question.option_b }}</span>
+                                            {% if question.correct_answer == 'B' %}
+                                            <span class="badge bg-success"><i class="fas fa-check"></i> Correct</span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endif %}
+                                {% if question.option_c %}
+                                <div class="col-md-6">
+                                    <div class="border rounded p-3 {% if question.correct_answer == 'C' %}bg-success bg-opacity-10 border-success{% endif %}">
+                                        <div class="d-flex justify-content-between">
+                                            <span><span class="fw-bold">C.</span> {{ question.option_c }}</span>
+                                            {% if question.correct_answer == 'C' %}
+                                            <span class="badge bg-success"><i class="fas fa-check"></i> Correct</span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endif %}
+                                {% if question.option_d %}
+                                <div class="col-md-6">
+                                    <div class="border rounded p-3 {% if question.correct_answer == 'D' %}bg-success bg-opacity-10 border-success{% endif %}">
+                                        <div class="d-flex justify-content-between">
+                                            <span><span class="fw-bold">D.</span> {{ question.option_d }}</span>
+                                            {% if question.correct_answer == 'D' %}
+                                            <span class="badge bg-success"><i class="fas fa-check"></i> Correct</span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% elif question.question_type == 'tf' %}
+                        <div class="mb-4">
+                            <h6 class="fw-bold mb-2">Answer</h6>
+                            <div class="alert {% if question.is_true %}alert-success{% else %}alert-danger{% endif %}">
+                                <i class="fas {% if question.is_true %}fa-check-circle{% else %}fa-times-circle{% endif %} me-2"></i>
+                                This statement is <strong>{{ question.is_true|yesno:"True,False" }}</strong>
+                            </div>
+                        </div>
+                        {% elif question.question_type == 'short' %}
+                        <div class="mb-4">
+                            <h6 class="fw-bold mb-2">Expected Answer</h6>
+                            <div class="bg-light rounded p-3">
+                                {{ question.expected_answer|default:"No specific answer provided"|linebreaks }}
+                            </div>
+                            {% if question.keywords %}
+                            <div class="mt-2">
+                                <span class="fw-bold">Keywords:</span>
+                                <div class="d-flex flex-wrap gap-2 mt-2">
+                                    {% for keyword in question.keywords_list %}
+                                    <span class="badge bg-info">{{ keyword }}</span>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+
+                        <!-- Explanation -->
+                        {% if question.explanation %}
+                        <div class="mb-4">
+                            <h6 class="fw-bold mb-2">Explanation</h6>
+                            <div class="bg-info bg-opacity-10 rounded p-3">
+                                {{ question.explanation|linebreaks }}
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        <!-- Metadata -->
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6 class="fw-bold mb-2">Details</h6>
+                                <table class="table table-sm">
+                                    <tr>
+                                        <td class="text-muted">Subject:</td>
+                                        <td>{{ question.subject }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-muted">Semester:</td>
+                                        <td>{{ question.semester }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-muted">Topic:</td>
+                                        <td>{{ question.topic|default:"General" }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-muted">Difficulty:</td>
+                                        <td><span class="badge bg-{{ question.difficulty }}">{{ question.get_difficulty_display }}</span></td>
+                                    </tr>
+                                </table>
+                            </div>
+                            <div class="col-md-6">
+                                <h6 class="fw-bold mb-2">Statistics</h6>
+                                <table class="table table-sm">
+                                    <tr>
+                                        <td class="text-muted">Created by:</td>
+                                        <td>{{ question.created_by.get_full_name|default:question.created_by.username }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-muted">Created on:</td>
+                                        <td>{{ question.created_at|date:"M d, Y" }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-muted">Usage count:</td>
+                                        <td>{{ question.usage_count|default:"0" }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-muted">Status:</td>
+                                        <td>
+                                            <span class="badge {% if question.is_approved %}bg-success{% else %}bg-warning{% endif %}">
+                                                {{ question.is_approved|yesno:"Approved,Pending Review" }}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                        {% if user.is_faculty or user.is_admin_role %}
+                        <a href="{% url 'quizzes:review_questions' %}?question={{ question.id }}" 
+                           class="btn btn-primary">Review Question</a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if questions.has_other_pages %}
+    <nav aria-label="Page navigation" class="mt-5">
+        <ul class="pagination justify-content-center">
+            {% if questions.has_previous %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ questions.previous_page_number }}{% for key, value in filters.items %}{% if value %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                    <i class="fas fa-chevron-left"></i>
+                </a>
+            </li>
+            {% endif %}
+            
+            {% for num in questions.paginator.page_range %}
+                {% if questions.number == num %}
+                <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                {% elif num > questions.number|add:'-3' and num < questions.number|add:'3' %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ num }}{% for key, value in filters.items %}{% if value %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                        {{ num }}
+                    </a>
+                </li>
+                {% endif %}
+            {% endfor %}
+            
+            {% if questions.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ questions.next_page_number }}{% for key, value in filters.items %}{% if value %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                    <i class="fas fa-chevron-right"></i>
+                </a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+
+    {% else %}
+    <div class="text-center py-5">
+        <div class="mb-4">
+            <i class="fas fa-database fa-4x text-muted"></i>
+        </div>
+        <h4 class="text-muted mb-3">No Questions Found</h4>
+        <p class="text-muted mb-4">
+            {% if filters.search or filters.semester or filters.subject %}
+            No questions match your search criteria. Try adjusting your filters.
+            {% else %}
+            The question bank is empty. Be the first to contribute!
+            {% endif %}
+        </p>
+        <div class="d-flex gap-3 justify-content-center">
+            {% if filters.search or filters.semester or filters.subject %}
+            <a href="{% url 'quizzes:question_bank' %}" class="btn btn-outline-secondary">
+                <i class="fas fa-times me-2"></i>Clear Filters
+            </a>
+            {% endif %}
+            <a href="{% url 'quizzes:submit_question' %}" class="btn btn-primary">
+                <i class="fas fa-plus-circle me-2"></i>Submit a Question
+            </a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Auto-submit filters on change
+    $('select[onchange]').each(function() {
+        $(this).removeAttr('onchange').on('change', function() {
+            $('#filterForm').submit();
+        });
+    });
+    
+    // Save question to personal bank
+    $('.save-question').click(function() {
+        const questionId = $(this).data('id');
+        const button = $(this);
+        
+        $.ajax({
+            url: `/quizzes/question/${questionId}/save/`,
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            success: function(response) {
+                if (response.saved) {
+                    button.html('<i class="fas fa-bookmark me-1"></i>Saved');
+                    button.removeClass('btn-outline-primary').addClass('btn-primary');
+                } else {
+                    button.html('<i class="far fa-bookmark me-1"></i>Save');
+                    button.removeClass('btn-primary').addClass('btn-outline-primary');
+                }
+            }
+        });
+    });
+    
+    // Keyboard navigation for modals
+    $(document).keydown(function(e) {
+        if (e.key === 'Escape') {
+            $('.modal').modal('hide');
+        }
+    });
+});
+</script>
+{% endblock %}

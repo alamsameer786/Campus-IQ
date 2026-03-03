@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}DSA Topics - CampusIQ{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col">
+            <h2><i class="fas fa-code me-2"></i>Data Structures & Algorithms</h2>
+            <p class="text-muted">Master fundamental concepts with structured learning paths</p>
+        </div>
+        <div class="col-auto">
+            <a href="{% url 'dsa:learning_path' %}" class="btn btn-outline-primary">
+                <i class="fas fa-road me-2"></i>View Learning Path
+            </a>
+        </div>
+    </div>
+
+    <!-- Categories -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Arrays</h5>
+                    <p class="card-text">Basic to advanced array operations and problems</p>
+                    <a href="?category=arrays" class="btn btn-sm btn-primary">View Topics</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Linked Lists</h5>
+                    <p class="card-text">Singly, doubly and circular linked lists</p>
+                    <a href="?category=linked_lists" class="btn btn-sm btn-primary">View Topics</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Trees</h5>
+                    <p class="card-text">Binary trees, BST, AVL, and traversal algorithms</p>
+                    <a href="?category=trees" class="btn btn-sm btn-primary">View Topics</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Graphs</h5>
+                    <p class="card-text">Graph algorithms and advanced concepts</p>
+                    <a href="?category=graphs" class="btn btn-sm btn-primary">View Topics</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Topics Table -->
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">All Topics</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Topic</th>
+                            <th>Category</th>
+                            <th>Difficulty</th>
+                            <th>Problems</th>
+                            <th>Your Progress</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for topic in topics %}
+                        <tr>
+                            <td>
+                                <strong>{{ topic.name }}</strong><br>
+                                <small class="text-muted">{{ topic.description|truncatechars:60 }}</small>
+                            </td>
+                            <td><span class="badge bg-info">{{ topic.get_category_display }}</span></td>
+                            <td>
+                                {% if topic.difficulty == 'easy' %}
+                                <span class="badge bg-success">Easy</span>
+                                {% elif topic.difficulty == 'medium' %}
+                                <span class="badge bg-warning">Medium</span>
+                                {% else %}
+                                <span class="badge bg-danger">Hard</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ topic.problem_count }}</td>
+                            <td>
+                                <div class="progress" style="height: 20px;">
+                                    <div class="progress-bar" role="progressbar" 
+                                         style="width: {{ topic.user_progress }}%;"
+                                         aria-valuenow="{{ topic.user_progress }}" 
+                                         aria-valuemin="0" aria-valuemax="100">
+                                        {{ topic.user_progress }}%
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <a href="{% url 'dsa:topic_detail' topic.id %}" class="btn btn-sm btn-primary">
+                                    <i class="fas fa-book-open me-1"></i>Learn
+                                </a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="text-center py-4">
+                                <i class="fas fa-folder-open fa-2x text-muted mb-3"></i>
+                                <p class="text-muted">No topics available yet.</p>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

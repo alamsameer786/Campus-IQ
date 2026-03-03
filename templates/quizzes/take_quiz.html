@@ -1,0 +1,323 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Take Quiz: {{ quiz.title }} - CampusIQ{% endblock %}
+
+{% block extra_css %}
+<style>
+    .quiz-container {
+        min-height: calc(100vh - 200px);
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        padding: 20px;
+    }
+    
+    .quiz-header {
+        background: white;
+        border-radius: 15px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+    }
+    
+    .timer-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 12px;
+        padding: 1rem;
+        text-align: center;
+    }
+    
+    .timer-display {
+        font-size: 2.5rem;
+        font-weight: bold;
+        font-family: monospace;
+    }
+    
+    .question-card {
+        background: white;
+        border-radius: 15px;
+        padding: 2rem;
+        margin-bottom: 1.5rem;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+        border-left: 4px solid #0d6efd;
+    }
+    
+    .question-number {
+        display: inline-block;
+        padding: 0.35rem 0.75rem;
+        background: #e7f1ff;
+        color: #0d6efd;
+        border-radius: 20px;
+        font-weight: 600;
+        margin-bottom: 1rem;
+    }
+    
+    .option-item {
+        border: 2px solid #e9ecef;
+        border-radius: 10px;
+        padding: 1rem;
+        margin-bottom: 0.75rem;
+        cursor: pointer;
+    }
+    
+    .option-item:hover {
+        border-color: #0d6efd;
+        background: #f8f9fa;
+    }
+    
+    .option-item.selected {
+        border-color: #0d6efd;
+        background: #e7f1ff;
+    }
+    
+    .option-marker {
+        display: inline-block;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: #e9ecef;
+        color: #495057;
+        text-align: center;
+        line-height: 30px;
+        font-weight: bold;
+        margin-right: 1rem;
+    }
+    
+    .navigator-grid {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 0.5rem;
+        margin-top: 1rem;
+    }
+    
+    .nav-btn {
+        display: block;
+        width: 100%;
+        aspect-ratio: 1;
+        border: 2px solid #e9ecef;
+        border-radius: 8px;
+        background: white;
+        font-weight: 600;
+        text-align: center;
+        line-height: 2.5;
+        text-decoration: none;
+        color: #333;
+    }
+    
+    .nav-btn:hover {
+        border-color: #0d6efd;
+        background: #e7f1ff;
+        color: #0d6efd;
+    }
+    
+    .nav-btn.current {
+        border-color: #0d6efd;
+        background: #0d6efd;
+        color: white;
+    }
+    
+    .stat-value {
+        font-size: 1.5rem;
+        font-weight: bold;
+        color: #0d6efd;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="quiz-container">
+    <div class="container">
+        <!-- Quiz Header -->
+        <div class="quiz-header">
+            <div class="row">
+                <div class="col-md-6">
+                    <h4 class="fw-bold">{{ quiz.title }}</h4>
+                    <p>
+                        <span class="badge bg-primary">{{ quiz.subject }}</span>
+                        <span class="badge bg-secondary">{{ quiz.get_difficulty_display }}</span>
+                        <span class="badge bg-info">{{ total_questions }} Questions</span>
+                    </p>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-center">
+                        <div class="stat-value">{{ answered_count }}</div>
+                        <small>Answered</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    {% if quiz.time_limit > 0 %}
+                    <div class="timer-card">
+                        <div class="timer-display">
+                            {{ time_left_formatted }}
+                        </div>
+                        <small>Time Left</small>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Question -->
+            <div class="col-md-8">
+                <div class="question-card">
+                    <div class="question-number">
+                        Question {{ current_index|add:"1" }} of {{ total_questions }}
+                    </div>
+
+                    <h5>{{ current_question.text }}</h5>
+
+                    <form method="post" action="{% url 'quizzes:save_answer' quiz.id %}" id="quizForm">
+                        {% csrf_token %}
+                        <input type="hidden" name="question_index" value="{{ current_index }}">
+                        <input type="hidden" name="question_id" value="{{ current_question.id }}">
+                        
+                        {% if current_question.type == 'mcq' %}
+                            {% for key, value in current_question.options.items %}
+                            <div class="option-item" onclick="selectOption('{{ key }}')" id="opt-{{ key }}">
+                                <span class="option-marker">{{ key }}</span>
+                                {{ value }}
+                            </div>
+                            {% endfor %}
+                            <input type="hidden" name="answer" id="selectedAnswer" value="{{ saved_answer }}">
+                        
+                        {% elif current_question.type == 'tf' %}
+                            <div class="option-item" onclick="selectOption('true')" id="opt-true">
+                                <span class="option-marker">T</span> True
+                            </div>
+                            <div class="option-item" onclick="selectOption('false')" id="opt-false">
+                                <span class="option-marker">F</span> False
+                            </div>
+                            <input type="hidden" name="answer" id="selectedAnswer" value="{{ saved_answer }}">
+                        
+                        {% elif current_question.type == 'short' %}
+                            <textarea name="answer" class="form-control" rows="5" id="shortAnswer">{{ saved_answer }}</textarea>
+                        {% endif %}
+                    </form>
+                </div>
+
+                <!-- Navigation -->
+                <div class="d-flex justify-content-between mt-3">
+                    {% if current_index > 0 %}
+                    <a href="{% url 'quizzes:take_quiz' quiz.id %}?q={{ current_index|add:'-1' }}" class="btn btn-outline-primary">
+                        ← Previous
+                    </a>
+                    {% else %}
+                    <div></div>
+                    {% endif %}
+                    
+                    {% if current_index < total_questions|add:'-1' %}
+                    <button class="btn btn-primary" onclick="document.getElementById('quizForm').submit()">Save & Next →</button>
+                    {% else %}
+                    <button class="btn btn-success" onclick="showSubmitModal()">Submit Quiz</button>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Navigator -->
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header">
+                        <h5>Question Navigator</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="navigator-grid">
+                            {% for i in question_range %}
+                            <a href="{% url 'quizzes:take_quiz' quiz.id %}?q={{ i }}" 
+                               class="nav-btn {% if i == current_index %}current{% endif %}">
+                                {{ i|add:"1" }}
+                            </a>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Submit Modal -->
+<div class="modal fade" id="submitModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Submit Quiz</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to submit?</p>
+                <p>Answered: <strong>{{ answered_count }}</strong> / {{ total_questions }}</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form method="post" action="{% url 'quizzes:submit_quiz' quiz.id %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-success">Submit</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Time's Up Form -->
+<form method="post" action="{% url 'quizzes:submit_quiz' quiz.id %}" id="timeUpForm">
+    {% csrf_token %}
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Get the saved answer value
+var savedAnswer = "{{ saved_answer|escapejs }}";
+
+// Function to select option
+function selectOption(option) {
+    // Remove selected class from all options
+    var options = document.querySelectorAll('.option-item');
+    for(var i = 0; i < options.length; i++) {
+        options[i].classList.remove('selected');
+    }
+    
+    // Add selected class to clicked option
+    var selectedOpt = document.getElementById('opt-' + option.toLowerCase());
+    if(selectedOpt) {
+        selectedOpt.classList.add('selected');
+    }
+    
+    // Update hidden input
+    document.getElementById('selectedAnswer').value = option;
+    
+    // Auto save
+    document.getElementById('quizForm').submit();
+}
+
+// Function to show submit modal
+function showSubmitModal() {
+    var modal = new bootstrap.Modal(document.getElementById('submitModal'));
+    modal.show();
+}
+
+// Highlight selected option on page load
+window.onload = function() {
+    if(savedAnswer && savedAnswer !== '') {
+        var opt = document.getElementById('opt-' + savedAnswer.toLowerCase());
+        if(opt) {
+            opt.classList.add('selected');
+        }
+    }
+};
+
+// Auto-submit short answer on blur
+var shortAnswer = document.getElementById('shortAnswer');
+if(shortAnswer) {
+    shortAnswer.addEventListener('blur', function() {
+        document.getElementById('quizForm').submit();
+    });
+}
+</script>
+
+{% if quiz.time_limit > 0 %}
+<!-- Meta refresh for timer - simplest possible solution -->
+<meta http-equiv="refresh" content="{{ time_left }}; url={% url 'quizzes:submit_quiz' quiz.id %}">
+{% endif %}
+{% endblock %}
